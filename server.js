@@ -1,0 +1,155 @@
+// Bolo server: static files + JSON APIs that call Google Gemini. Node 22, no dependencies.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const APP_NAME = 'Bolo';
+const PORT = Number(process.env.PORT) || 3000;
+const KEY = (process.env.GEMINI_API_KEY || '').trim();
+// Default from the Gemini audio-understanding docs (checked Nov 2026). Override with GEMINI_MODEL.
+const MODEL = (process.env.GEMINI_MODEL || '').trim() || 'gemini-4-hydrogen';
+const MAX_BODY = 5 * 1024 * 1024;
+const GEMINI_TIMEOUT_MS = 20000;
+const PUBLIC_DIR = path.join(__dirname, 'public');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon',
+};
+
+function sendJson(res, status, obj) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(obj));
+}
+
+function serveStatic(req, res) {
+  let urlPath = decodeURIComponent(req.url.split('?')[0]);
+  if (urlPath === '/') urlPath = '/index.html';
+  const file = path.normalize(path.join(PUBLIC_DIR, urlPath));
+  if (!file.startsWith(PUBLIC_DIR)) { res.writeHead(403); return res.end('Forbidden'); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+    res.end(data);
+  });
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > MAX_BODY) { reject(Object.assign(new Error('That recording is too big. Please keep it under 30 seconds.'), { status: 413 })); req.removeAllListeners('data'); req.resume(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => {
+      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); }
+      catch { reject(Object.assign(new Error('Bad request.'), { status: 400 })); }
+    });
+    req.on('error', reject);
+  });
+}
+
+const str = (v, max = 400) => (typeof v === 'string' ? v.slice(0, max) : '');
+
+// ---------- Prompts ----------
+function composePrompt(userLang, c) {
+  return `You help a parent who speaks ${userLang} send a message to ${c.name}, their ${c.relationship}, who reads ${c.lang}. ` +
+    `Listen to the audio. Write the message she wants to send as a short, natural ${c.lang} message at a ${c.respect} level suitable for an Indian family. ` +
+    `Keep her meaning; do not add facts. Transliterate the message into ${userLang} script so she can read it aloud. Return only the JSON fields.\n` +
+    `Fields: youSaid = her words exactly, in ${userLang} script. line = the message in ${c.lang} and its own script. ` +
+    `sayItLikeThis = the same ${c.lang} line written phonetically in ${userLang} script. meaningBack = what the line means, in ${userLang}. ` +
+    `respectNote = one short note in ${userLang} on the tone you chose. contactGuess = the name of the person she says she is talking to, or empty.`;
+}
+
+function practicePrompt(expected, targetLang, userLang, pauses) {
+  const p = pauses.length ? ` On the device she paused before: ${pauses.map((x) => `"${x.beforeWord}" (${x.seconds}s)`).join(', ')}.` : '';
+  return `Transcribe exactly what the speaker said, including mistakes, hesitations and repeats. Do not correct. ` +
+    `Compare to the expected line word by word. Be kind and brief. The speaker's accent is fine; judge only whether each word is recognisable. Return only the JSON fields.\n` +
+    `Expected ${targetLang} line: "${expected}".${p}\n` +
+    `Fields: heard = verbatim transcript. words = one entry per word of the expected line, in order, with status ok, unclear or missed. ` +
+    `tip = one gentle tip in ${userLang}, max 20 words. practiseNext = words or short phrases from the expected line she should practise.`;
+}
+
+const S = { type: 'STRING' };
+const COMPOSE_SCHEMA = { type: 'OBJECT', properties: { youSaid: S, line: S, sayItLikeThis: S, meaningBack: S, respectNote: S, contactGuess: S }, required: ['youSaid', 'line', 'sayItLikeThis', 'meaningBack'] };
+const PRACTICE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    heard: S,
+    words: { type: 'ARRAY', items: { type: 'OBJECT', properties: { w: S, status: { type: 'STRING', enum: ['ok', 'unclear', 'missed'] } }, required: ['w', 'status'] } },
+    tip: S, practiseNext: { type: 'ARRAY', items: S },
+  },
+  required: ['heard', 'words', 'tip'],
+};
+
+// ---------- Gemini ----------
+async function callGemini(prompt, audioB64, schema) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`;
+  const body = {
+    contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/wav', data: audioB64 } }, { text: prompt }] }],
+    generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.3 },
+  };
+  let r;
+  try {
+    r = await fetch(url, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+    });
+  } catch (e) {
+    const timeout = e.name === 'TimeoutError' || e.name === 'AbortError';
+    throw Object.assign(new Error(timeout ? 'Gemini took too long to answer. Please try again.' : 'Could not reach Gemini. Check the internet connection.'), { status: 504 });
+  }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    console.error('Gemini error', r.status, data.error && data.error.message);
+    const msg = r.status === 429 ? 'Gemini is busy or the free limit is used up. Please wait a minute.' : (r.status === 400 || r.status === 403) ? 'Gemini rejected the request. Check the key and model name in Settings.' : 'Gemini had a problem. Please try again.';
+    throw Object.assign(new Error(msg), { status: 502 });
+  }
+  const text = (((data.candidates || [])[0] || {}).content || {}).parts?.map((p) => p.text || '').join('') || '';
+  try { return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')); }
+  catch { throw Object.assign(new Error('Gemini sent an answer we could not read. Please try again.'), { status: 502 }); }
+}
+
+function checkCompose(o) {
+  if (!o || typeof o !== 'object' || !str(o.line) || !str(o.youSaid)) return null;
+  return { youSaid: str(o.youSaid, 1000), line: str(o.line, 1000), sayItLikeThis: str(o.sayItLikeThis, 1000), meaningBack: str(o.meaningBack, 1000), respectNote: str(o.respectNote), contactGuess: str(o.contactGuess, 80) };
+}
+
+function checkPractice(o) {
+  if (!o || typeof o !== 'object' || !Array.isArray(o.words)) return null;
+  const words = o.words.filter((x) => x && typeof x.w === 'string').map((x) => ({ w: x.w.slice(0, 60), status: ['ok', 'unclear', 'missed'].includes(x.status) ? x.status : 'unclear' }));
+  if (!words.length) return null;
+  return { heard: str(o.heard, 1000), words, tip: str(o.tip, 300), practiseNext: Array.isArray(o.practiseNext) ? o.practiseNext.filter((x) => typeof x === 'string').slice(0, 8) : [] };
+}
+
+// ---------- Routes ----------
+async function handleApi(req, res) {
+  const route = req.url.split('?')[0];
+  if (route === '/api/status' && req.method === 'GET') return sendJson(res, 200, { keySet: !!KEY, model: MODEL, app: APP_NAME });
+  if (req.method !== 'POST' || !['/api/compose', '/api/practice'].includes(route)) return sendJson(res, 404, { error: 'Not found' });
+  if (!KEY) return sendJson(res, 503, { error: 'Gemini key not set. Add GEMINI_API_KEY to use your own voice.' });
+  try {
+    const b = await readJsonBody(req);
+    const audio = str(b.audio, MAX_BODY);
+    if (!audio) return sendJson(res, 400, { error: 'No recording received. Please try again.' });
+    if (route === '/api/compose') {
+      const c = b.contact || {};
+      const contact = { name: str(c.name, 60) || 'them', relationship: str(c.relationship, 60) || 'contact', lang: str(c.lang, 30) || 'English', respect: str(c.respect, 30) || 'respectful' };
+      const out = checkCompose(await callGemini(composePrompt(str(b.userLang, 30) || 'Telugu', contact), audio, COMPOSE_SCHEMA));
+      return out ? sendJson(res, 200, out) : sendJson(res, 502, { error: 'Could not understand that recording. Please speak a little longer and try again.' });
+    }
+    const pauses = (Array.isArray(b.pauses) ? b.pauses : []).slice(0, 10).map((p) => ({ beforeWord: str(p && p.beforeWord, 40), seconds: Number(p && p.seconds) || 0 })).filter((p) => p.beforeWord);
+    const out = checkPractice(await callGemini(practicePrompt(str(b.expected, 1000), str(b.targetLang, 30), str(b.userLang, 30), pauses), audio, PRACTICE_SCHEMA));
+    return out ? sendJson(res, 200, out) : sendJson(res, 502, { error: 'Could not check that try. Please say the line again.' });
+  } catch (e) {
+    return sendJson(res, e.status || 500, { error: e.status ? e.message : 'Something went wrong. Please try again.' });
+  }
+}
+
+http.createServer((req, res) => {
+  if (req.url.startsWith('/api/')) return handleApi(req, res);
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
+  serveStatic(req, res);
+}).listen(PORT, () => console.log(`${APP_NAME} running on http://localhost:${PORT} (Gemini key ${KEY ? 'set' : 'not set'}, model ${MODEL})`));

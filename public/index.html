@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bolo — say it your way</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <h1 id="appName">Bolo</h1>
+  <p class="tag" data-t="tagline"></p>
+</header>
+<div id="banner" class="banner" hidden></div>
+
+<main>
+  <!-- HOME -->
+  <section id="screen-home" class="screen">
+    <h2 data-t="whoTalk"></h2>
+    <div id="chips" class="chips"></div>
+    <button id="micBtn" class="mic" aria-label="Record">
+      <span class="mic-icon">🎤</span>
+      <span id="micLabel" data-t="tapSpeak"></span>
+    </button>
+    <p id="recInfo" class="rec-info"></p>
+    <p id="live" class="live" hidden></p>
+    <div id="pausesHome" class="pauses"></div>
+    <p id="homeMsg" class="msg" hidden></p>
+  </section>
+
+  <!-- RESULT -->
+  <section id="screen-result" class="screen" hidden>
+    <p class="sample-tag" id="resSample" hidden>Sample</p>
+    <h2 id="resTo"></h2>
+    <div class="card"><h3 data-t="youSaid"></h3><p id="resYouSaid" class="big"></p><div id="resPauses" class="pauses"></div></div>
+    <div class="card main-card"><h3 id="resLineH"></h3><p id="resLine" class="big line"></p></div>
+    <div class="card"><h3 data-t="sayLike"></h3><p id="resSay" class="big"></p></div>
+    <div class="card"><h3 data-t="meaning"></h3><p id="resMeaning"></p><p id="resNote" class="note"></p></div>
+    <p id="ttsMsg" class="msg" hidden></p>
+    <div class="actions">
+      <button id="hearBtn" class="btn">🔊 <span data-t="hear"></span></button>
+      <button id="practiseBtn" class="btn">🎤 <span data-t="practise"></span></button>
+      <a id="waBtn" class="btn primary" target="_blank" rel="noopener">💬 <span data-t="sendWa"></span></a>
+      <button id="copyBtn" class="btn">📋 <span data-t="copy"></span></button>
+    </div>
+    <button class="btn ghost" data-go="home">← <span data-t="back"></span></button>
+  </section>
+
+  <!-- PRACTISE -->
+  <section id="screen-practise" class="screen" hidden>
+    <h2 data-t="sayThis"></h2>
+    <div class="card main-card"><p id="prLine" class="big line"></p><p id="prSay" class="big"></p></div>
+    <div class="actions">
+      <button id="prHear" class="btn">🔊 <span data-t="hear"></span></button>
+    </div>
+    <button id="prMic" class="mic small" aria-label="Record practice">
+      <span class="mic-icon">🎤</span><span id="prMicLabel" data-t="tapSay"></span>
+    </button>
+    <p id="prRecInfo" class="rec-info"></p>
+    <p id="prLive" class="live" hidden></p>
+    <p id="prMsg" class="msg" hidden></p>
+    <div id="prResult" hidden>
+      <p class="sample-tag" id="prSample" hidden>Sample</p>
+      <div id="prWords" class="words"></div>
+      <p class="legend">✓ <span data-t="good"></span> · ~ <span data-t="unclear"></span> · ✗ <span data-t="missed"></span></p>
+      <div class="card"><h3 data-t="tip"></h3><p id="prTip" class="big"></p></div>
+      <div id="prPauses" class="pauses"></div>
+      <p id="prAdded" class="note"></p>
+    </div>
+    <button class="btn ghost" id="prBack">← <span data-t="back"></span></button>
+  </section>
+
+  <!-- PRACTICE LIST -->
+  <section id="screen-list" class="screen" hidden>
+    <h2 data-t="myPractice"></h2>
+    <div id="listBody"></div>
+  </section>
+
+  <!-- CONTACTS -->
+  <section id="screen-contacts" class="screen" hidden>
+    <h2 data-t="contacts"></h2>
+    <div id="contactList"></div>
+    <form id="contactForm" class="card form">
+      <h3 id="formTitle" data-t="addContact"></h3>
+      <input type="hidden" id="cId">
+      <label><span data-t="name"></span><input id="cName" required maxlength="40"></label>
+      <label><span data-t="relation"></span><input id="cRel" required maxlength="40" placeholder="teacher, son-in-law…"></label>
+      <label><span data-t="theirLang"></span><select id="cLang"></select></label>
+      <label><span data-t="respect"></span>
+        <select id="cRespect"><option value="formal">Formal</option><option value="respectful">Respectful</option><option value="casual">Casual</option></select>
+      </label>
+      <label><span data-t="phone"></span><input id="cPhone" inputmode="tel" maxlength="20" placeholder="919876543210"></label>
+      <div class="actions">
+        <button type="submit" class="btn primary">✔ <span data-t="save"></span></button>
+        <button type="button" id="cCancel" class="btn ghost" data-t="clear"></button>
+      </div>
+    </form>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="screen-settings" class="screen" hidden>
+    <h2 data-t="settings"></h2>
+    <div class="card form">
+      <label><span data-t="myLang"></span><select id="userLang"></select></label>
+    </div>
+    <div class="card">
+      <h3 data-t="status"></h3>
+      <p id="stKey"></p>
+      <p id="stModel"></p>
+      <p id="stLangs"></p>
+      <p id="stDevice"></p>
+    </div>
+    <button id="clearData" class="btn danger">🗑 <span data-t="clearData"></span></button>
+    <p id="clearMsg" class="msg" hidden></p>
+  </section>
+</main>
+
+<nav class="nav">
+  <button data-go="home">🏠<span data-t="home"></span></button>
+  <button data-go="list">⭐<span data-t="practiceList"></span></button>
+  <button data-go="contacts">👥<span data-t="contacts"></span></button>
+  <button data-go="settings">⚙️<span data-t="settings"></span></button>
+</nav>
+
+<script src="samples.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
