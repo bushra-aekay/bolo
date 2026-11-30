@@ -12,7 +12,7 @@ docker compose up
 
 Then open **http://localhost:3000 in Chrome** (or Edge). The mic only works on `localhost` or HTTPS; a bare IP over http will not get mic access.
 
-Without Docker: `node server.js` (Node 22, no `npm install`, no dependencies).
+Without Docker: `node server.js` (Node 22, no `npm install`, no dependencies). It reads `.env` too.
 
 ## No key needed to start (Sample mode)
 
@@ -34,10 +34,26 @@ With no `.env` and no key, the app still starts and shows the Speak screen with 
 ## How it works
 
 - **Language bar:** *I speak* → *They read*, both free choices from Hindi, Telugu, Urdu, Tamil, Bengali, Kannada, Malayalam, Marathi, English, with a swap button. UI labels are in English with Hindi or Telugu underneath when that's your language.
-- **People:** the people you usually text: name, relationship, their language, tone (casual / respectful / formal), optional WhatsApp number. Tapping one sets *They read* and the tone. Picking a person is optional. Three example people (Ms. Rao, Karthik, Priya) can be deleted.
+- **People:** the people you usually text: name, relationship, their language, tone (casual / respectful / formal), optional WhatsApp number. Tapping one sets *They read* and the tone. Picking a person is optional. The list starts empty; add people by voice or tap. Favourites (★) come first.
 - **Live text + live translation:** while you speak, your words appear in your language (browser speech recognition, auto-restarted when Chrome ends a session), and the translation updates underneath (`POST /api/translate-live`, text only, at most one call every 1.5 s). **Live translation needs the Gemini key.**
 - **Final card:** when you stop, the full recording goes to Gemini (`/api/compose`) for the polished line, "Say it like this" in your own script, the meaning back, and a tone note.
 - **Recording length:** up to 3 minutes (a gentle note at 2:45).
+
+## Run the whole app by voice
+
+Once Bolo is open (and the mic was allowed once with a tap), it waits in **standby** — the pill at the top says *Listening for "Bolo"* and pauses it with one tap.
+
+- **Wake it:** say **"Bolo"** / **"Hey Bolo"** (browser speech recognition in your language, auto-restarted), or **clap twice** (on-device: two short, sharp loudness spikes 250–700 ms apart; talking is sustained sound and is ignored). A soft two-note chime plays and the ring glows; Bolo then takes a command or a message and stops by itself after 2.5 s of quiet.
+- **Commands in any language** (`POST /api/command`, Gemini works out the intent): compose a message ("Karthik ko bolo hum Sunday aayenge"), add / rename / edit / favourite / remove a person, set my language or theirs, "say it again", "let me practise", "send it", "show my practice list", "help", "stop listening" / "Bolo, so jao". Numbers said aloud become digits and Bolo reads them back before saving.
+- **Bolo answers out loud** in your language (and in an `aria-live` region for screen readers). Removing a person and sending ask first: "Send this to Karthik?" — answer "haan" / "yes" / "avunu" or "nahi" / "no" / "vaddu".
+- **It never hears itself:** standby pauses while Bolo is speaking.
+- **Send by voice:** "send it" + "yes" tries to open WhatsApp. Browsers usually block opening another app without a tap, so if it doesn't open within 1.5 s Bolo pulses the big green button and says "Tap the green button to open WhatsApp."
+- **Without a key** a small on-device parser still handles: wake word, double clap, yes/no, send, cancel, practise, say again, favourite <name>, add <name>. Anything else: "That needs a Gemini key."
+- **Honest limits:** standby only runs while Bolo is open in a tab; browsers need one tap before audio (the clap detector and chime) can start; Bolo can't listen from inside other apps.
+
+**Browser check:** live text, "Hey Bolo" and voice commands need Google Chrome or Microsoft Edge. In any other browser (Firefox, Safari, Brave, Opera, Samsung Internet…), or if speech recognition keeps failing, Bolo shows a warning with the link to open in Chrome. It also warns if the page isn't on localhost or https (the mic is blocked there).
+
+**Privacy:** standby listening only runs while Bolo is open. It uses the browser's speech service (in Chrome, Google's), and Bolo stores nothing. The pause button at the top stops it any time.
 
 ## Hands-free touches (honest limits)
 

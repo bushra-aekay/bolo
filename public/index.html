@@ -29,9 +29,12 @@
 <div class="app">
   <header class="top">
     <div class="brand"><span id="appName">Bolo</span><span class="dot"></span></div>
+    <button id="standbyBtn" class="standby" aria-pressed="false" aria-label="Hands-free listening"><span class="standby-dot"></span><span id="standbyText"></span></button>
     <button class="icon-btn" data-go="settings" aria-label="Settings"><svg class="i"><use href="#i-gear"/></svg></button>
   </header>
+  <div id="browserWarn" class="banner warn" role="alert" hidden><span id="browserWarnText"></span><button id="browserWarnClose" class="link-btn" aria-label="Dismiss browser warning">OK</button></div>
   <div id="banner" class="banner" hidden></div>
+  <p id="boloSays" class="bolo-says" role="status" aria-live="polite" hidden></p>
 
   <!-- SPEAK -->
   <section id="screen-speak" class="screen">
@@ -46,6 +49,10 @@
       <div id="idle">
         <p class="hero" data-t="sayIt"></p>
         <p class="hero-sub" data-t="sayItSub"></p>
+        <article class="card help" aria-labelledby="helpH">
+          <p class="label" id="helpH" data-t="thingsToSay"></p>
+          <ul id="helpList" class="help-list"></ul>
+        </article>
       </div>
       <p id="live" class="live" dir="auto" hidden></p>
       <p id="liveTr" class="live-tr" dir="auto" hidden></p>
@@ -60,7 +67,7 @@
       <div class="field"><p class="label" data-t="sayLike"></p><p id="resSay" class="say" dir="auto"></p></div>
       <div class="field"><p class="label" data-t="meaning"></p><p id="resMeaning" dir="auto"></p><p id="resNote" class="soft-note" dir="auto"></p></div>
       <div class="field"><p class="label" data-t="youSaid"></p><p id="resYouSaid" dir="auto"></p><div id="resPauses" class="pauses"></div></div>
-      <a id="waBtn" class="btn primary block" target="_blank" rel="noopener"><svg class="i"><use href="#i-send"/></svg><span id="waLabel"></span></a>
+      <a id="waBtn" class="btn wa block" target="_blank" rel="noopener"><svg class="i"><use href="#i-send"/></svg><span id="waLabel"></span></a>
       <div class="actions">
         <button id="hearBtn" class="btn"><svg class="i"><use href="#i-speaker"/></svg><span data-t="hear"></span></button>
         <button id="practiseBtn" class="btn"><svg class="i"><use href="#i-mic"/></svg><span data-t="practise"></span></button>
@@ -130,6 +137,7 @@
       <p class="label" data-t="status"></p>
       <p id="stKey"></p><p id="stModel"></p><p id="stDevice"></p>
       <p class="soft-note" data-t="installNote"></p>
+      <p class="soft-note" data-t="privacyNote"></p>
     </article>
     <button id="clearData" class="btn danger block" data-t="clearData"></button>
     <p id="clearMsg" class="msg ok" hidden></p>
@@ -166,7 +174,7 @@
   <div class="sheet">
     <p class="brand-lg">Bolo<span class="dot"></span></p>
     <h2>Which language do you speak?</h2>
-    <p class="hero-sub">You can change this any time.</p>
+    <p class="hero-sub">You can change this any time. When you tap, your browser asks for the microphone once — after that, just say “Hey Bolo” or clap twice.</p>
     <div id="welcomeLangs" class="lang-grid"></div>
   </div>
 </div>

@@ -67,7 +67,41 @@ const D = {
   trNeedsKey: ['Translation needs a Gemini key — showing a sample after you stop.', 'अनुवाद के लिए Gemini key चाहिए — रुकने पर नमूना दिखेगा।', 'అనువాదానికి Gemini key కావాలి — ఆపాక నమూనా చూపిస్తాం.'],
   noLiveText: ["Live text isn't available for {lang} in this browser. Keep speaking; you'll see the result when you stop.", 'इस ब्राउज़र में {lang} का लाइव टेक्स्ट नहीं है। बोलते रहिए, रुकने पर नतीजा दिखेगा।', 'ఈ బ్రౌజర్‌లో {lang} లైవ్ టెక్స్ట్ లేదు. మాట్లాడుతూ ఉండండి, ఆపాక ఫలితం చూస్తారు.'],
   nearLimit: ['Almost 3 minutes. Finish your thought and tap to stop.', 'लगभग 3 मिनट हो गए। बात पूरी करके रोकिए।', 'దాదాపు 3 నిమిషాలు. మాట పూర్తి చేసి ఆపండి.'],
+  // v3: hands-free
+  thingsToSay: ['Things you can say', 'आप ये कह सकती हैं', 'మీరు ఇలా చెప్పవచ్చు'],
+  listeningFor: ['Listening for “Bolo”', '“बोलो” सुन रहे हैं', '“బోలో” కోసం వింటున్నాం'],
+  standbyPaused: ['Hands-free off', 'हैंड्स-फ़्री बंद', 'హ్యాండ్స్-ఫ్రీ ఆఫ్'],
+  awake: ['Listening…', 'सुन रहे हैं…', 'వింటున్నాం…'],
+  privacyNote: ['Hands-free listening only runs while Bolo is open. It uses your browser’s speech service (in Chrome, Google’s); Bolo stores nothing. Tap the pill at the top to pause it any time.', 'हैंड्स-फ़्री सिर्फ़ तब सुनता है जब बोलो खुला हो। कुछ भी सेव नहीं होता।', 'బోలో తెరిచి ఉన్నప్పుడే వింటుంది. ఏదీ సేవ్ చేయదు.'],
+  doneAdd: ['{name} added as {rel}, {lang}.', '{name} जोड़ दिए — {rel}, {lang}।', '{name} చేర్చాం — {rel}, {lang}.'],
+  doneDelete: ['{name} removed.', '{name} हटा दिए।', '{name}ని తొలగించాం.'],
+  doneFav: ['{name} is now a favourite.', '{name} अब पसंदीदा हैं।', '{name} ఇప్పుడు ఇష్టమైనవారు.'],
+  doneUnfav: ['{name} is no longer a favourite.', '{name} अब पसंदीदा नहीं हैं।', '{name} ఇక ఇష్టమైనవారు కాదు.'],
+  doneEdit: ['Done. {name} updated.', 'हो गया। {name} बदल दिए।', 'అయింది. {name} మార్చాం.'],
+  doneLang: ['Okay, {lang}.', 'ठीक है, {lang}।', 'సరే, {lang}.'],
+  doneCancel: ['Okay, cancelled.', 'ठीक है, रद्द किया।', 'సరే, రద్దు చేశాం.'],
+  opening: ['Opening WhatsApp.', 'व्हाट्सऐप खोल रहे हैं।', 'వాట్సాప్ తెరుస్తున్నాం.'],
+  tapGreen: ['Tap the green button to open WhatsApp.', 'व्हाट्सऐप खोलने के लिए हरा बटन दबाइए।', 'వాట్సాప్ తెరవడానికి ఆకుపచ్చ బటన్ నొక్కండి.'],
+  noPerson: ['I couldn’t find {name} in your people.', 'आपके लोगों में {name} नहीं मिले।', 'మీ వ్యక్తుల్లో {name} లేరు.'],
+  noMessage: ['There’s no message yet. Say “Hey Bolo” and tell me the message.', 'अभी कोई संदेश नहीं है। “हे बोलो” कहकर संदेश बोलिए।', 'ఇంకా సందేశం లేదు. “హే బోలో” అని సందేశం చెప్పండి.'],
+  needsKey: ['That needs a Gemini key.', 'इसके लिए Gemini key चाहिए।', 'దీనికి Gemini key కావాలి.'],
+  whoFor: ['Who is this for?', 'यह किसके लिए है?', 'ఇది ఎవరికి?'],
+  tryAgain: ['Sorry, I didn’t get that. Please say it simply.', 'माफ़ कीजिए, समझ नहीं आया। आसान शब्दों में बोलिए।', 'క్షమించండి, అర్థం కాలేదు. సులభంగా చెప్పండి.'],
+  confirmSend: ['Send this to {name}? Say yes or no.', '{name} को भेजें? हाँ या ना बोलिए।', '{name}కి పంపాలా? అవును లేదా వద్దు చెప్పండి.'],
+  confirmDelete: ['Remove {name}? Say yes or no.', '{name} को हटाएँ? हाँ या ना बोलिए।', '{name}ని తొలగించాలా? అవును లేదా వద్దు చెప్పండి.'],
+  confirmAdd: ['Add {name}, number {num}? Say yes or no.', '{name} जोड़ें, नंबर {num}? हाँ या ना बोलिए।', '{name}ని చేర్చాలా, నంబర్ {num}? అవును లేదా వద్దు చెప్పండి.'],
+  standbyOff: ['Okay, I’ll stop listening. Tap the pill at the top to wake me.', 'ठीक है, अब नहीं सुनूँगी। ऊपर बटन दबाकर जगाइए।', 'సరే, ఇక వినను. పైన బటన్ నొక్కి లేపండి.'],
+  helpSay: ['You can say: tell Karthik a message, add a person, say it again, send it, or show my practice list.', 'आप कह सकती हैं: कार्तिक को संदेश बोलो, किसी को जोड़ो, फिर से सुनाओ, भेज दो, या अभ्यास सूची दिखाओ।', 'మీరు చెప్పవచ్చు: కార్తీక్‌కి సందేశం చెప్పు, ఒకరిని చేర్చు, మళ్ళీ వినిపించు, పంపించు, లేదా సాధన జాబితా చూపించు.'],
+  micNeedsTap: ['Tap once to let Bolo use the microphone, then just say “Hey Bolo”.', 'एक बार दबाइए ताकि बोलो माइक इस्तेमाल कर सके।', 'బోలో మైక్ వాడేందుకు ఒకసారి నొక్కండి.'],
 };
+const HELP = [
+  ['“Hey Bolo” — or clap twice', '“हे बोलो” — या दो बार ताली', '“హే బోలో” — లేదా రెండుసార్లు చప్పట్లు'],
+  ['“Tell Karthik we’ll come on Sunday”', '“कार्तिक को बोलो हम संडे आएँगे”', '“కార్తీక్‌కి చెప్పు మేము ఆదివారం వస్తాం”'],
+  ['“Add Priya, my daughter, Hindi, casual”', '“प्रिया को जोड़ो, बेटी, हिंदी”', '“ప్రియను చేర్చు, కూతురు, హిందీ”'],
+  ['“Say it again”', '“फिर से सुनाओ”', '“మళ్ళీ వినిపించు”'],
+  ['“Send it” — then “yes”', '“भेज दो” — फिर “हाँ”', '“పంపించు” — తర్వాత “అవును”'],
+  ['“Show my practice list”', '“मेरी अभ्यास सूची दिखाओ”', '“నా సాధన జాబితా చూపించు”'],
+];
 const IDX = { Hindi: 1, Telugu: 2 };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function T(key, vars = {}) {
@@ -82,11 +116,7 @@ const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('bolo.' + k)); return v ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('bolo.' + k, JSON.stringify(v)); } catch { /* storage blocked: keep in memory */ } },
 };
-const SEED = [
-  { id: 'p1', name: 'Ms. Rao', relationship: 'teacher', lang: 'English', respect: 'formal', phone: '', example: true },
-  { id: 'p2', name: 'Karthik', relationship: 'son-in-law', lang: 'Tamil', respect: 'respectful', phone: '', example: true },
-  { id: 'p3', name: 'Priya', relationship: 'daughter', lang: 'Hindi', respect: 'casual', phone: '', example: true },
-];
+const SEED = []; // no placeholder people: she adds her own (by voice or tap)
 const state = {
   userLang: store.get('userLang', null), toLang: store.get('toLang', 'English'), tone: store.get('tone', 'respectful'),
   people: store.get('people', null) || SEED.map((p) => ({ ...p })), practice: store.get('practice', {}), selected: store.get('selected', null),
@@ -104,7 +134,7 @@ function selectPerson(p) {
 
 // ---------- Screens ----------
 function show(name) {
-  if (Rec.active) Rec.cancel();
+  if (Rec.active) { Rec.cancel(); Mic.voice = false; Standby.release(); }
   state.screen = name;
   document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== 'screen-' + name; });
   document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.go === name || (name === 'practise' && b.dataset.go === 'practice')));
@@ -115,6 +145,7 @@ function renderLabels() {
   $('appName').textContent = APP_NAME;
   document.querySelectorAll('[data-t]').forEach((el) => { el.innerHTML = L(el.dataset.t); });
   $('micLabel').innerHTML = idleMicLabel();
+  renderHelp(); renderStandby();
 }
 const isDesktop = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 function idleMicLabel() { return esc(T('tapSpeak').en) + (isDesktop() ? ' · or hold <kbd>Space</kbd>' : '') + (T('tapSpeak').sub ? `<span class="sub">${esc(T('tapSpeak').sub)}</span>` : ''); }
@@ -124,8 +155,9 @@ const AV_COLORS = ['#F3E1C7', '#DCE8E6', '#EBDCE2', '#E0E4EF', '#E9E3D0', '#E4DD
 const avatar = (name) => { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `<span class="avatar" style="background:${AV_COLORS[h % AV_COLORS.length]}">${esc((name.replace(/^(ms|mr|mrs|dr)\.?\s+/i, '')[0] || '?').toUpperCase())}</span>`; };
 
 function renderLangbar() { $('fromLang').innerHTML = langOptions(state.userLang); $('toLang').innerHTML = langOptions(state.toLang); }
+const sortedPeople = () => [...state.people].sort((a, b) => (b.favourite ? 1 : 0) - (a.favourite ? 1 : 0)); // favourites first
 function renderChips() {
-  $('chips').innerHTML = state.people.map((p) => `<button class="chip ${p.id === state.selected ? 'on' : ''}" data-chip="${esc(p.id)}">${avatar(p.name)}${esc(p.name)}</button>`).join('') +
+  $('chips').innerHTML = sortedPeople().map((p) => `<button class="chip ${p.id === state.selected ? 'on' : ''}" data-chip="${esc(p.id)}">${avatar(p.name)}${esc(p.name)}${p.favourite ? '<span class="star" aria-label="favourite">★</span>' : ''}</button>`).join('') +
     `<button class="chip add" data-add>+ Add</button>`;
 }
 function renderSpeak() {
@@ -135,7 +167,8 @@ function renderSpeak() {
   $('micLabel').innerHTML = idleMicLabel(); $('mic').disabled = false; $('mic').classList.remove('rec');
 }
 function resetStage() {
-  $('result').hidden = true; $('idle').hidden = true; $('live').hidden = false; $('live').textContent = '…';
+  if (!(Mic.voice && state.current)) $('result').hidden = true; // a voice command like "send it" keeps the card in view
+  $('idle').hidden = true; $('live').hidden = false; $('live').textContent = '…';
   $('liveTr').hidden = true; $('liveTr').textContent = ''; $('pausesLive').innerHTML = ''; Live.reset();
   const note = !SR ? L('noLiveText', { lang: state.userLang }) : !state.keySet ? L('trNeedsKey') : '';
   setMsg($('liveNote'), note); $('liveNote').classList.remove('ok');
@@ -157,7 +190,7 @@ function PauseDetector(rate) {
     frame++;
   }
   return {
-    pauses, get spoke() { return spoke; },
+    pauses, get spoke() { return spoke; }, get silentSec() { return silent * 0.05; },
     push(buf) { for (let i = 0; i < buf.length; i++) { sum += buf[i] * buf[i]; if (++n === frameLen) { onFrame(Math.sqrt(sum / n)); sum = 0; n = 0; } } },
   };
 }
@@ -200,6 +233,11 @@ const Rec = {
       let sq = 0; for (let i = 0; i < d.length; i += 4) sq += d[i] * d[i];
       ui.onLevel(Math.min(1, Math.sqrt(sq / (d.length / 4)) * 9));
       if (s.det.pauses.length > s.shown) { s.shown = s.det.pauses.length; renderPauses(ui.pauses, s.det.pauses); }
+      // Hands-free: stop by itself after 2.5 s of quiet, or give up if she says nothing for 7 s.
+      if (ui.autoStop && this.active) {
+        if (s.det.spoke && s.det.silentSec >= 2.5) ui.onLimit();
+        else if (!s.det.spoke && (performance.now() - s.t0) / 1000 > 7) ui.onIdle();
+      }
     };
     src.connect(proc); proc.connect(ctx.destination);
     this.active = true;
@@ -284,22 +322,25 @@ const CFG = {
     onText: (full) => { $('prLive').textContent = full || '…'; }, onSrError: () => { $('prLive').hidden = true; },
     onAudio: (r) => practise(r), onNoMic: () => practise(null) },
 };
-async function micStart(mode) {
+async function micStart(mode, opts = {}) {
   if (Rec.active || Mic.busy) return;
   const c = CFG[mode], el = (k) => $(c[k]);
+  Mic.busy = true; Mic.mode = mode; Mic.voice = !!opts.voice;
   setMsg(el('msg'), ''); el('pauses').innerHTML = ''; c.onStart();
-  Mic.busy = true; Mic.mode = mode;
+  Standby.hold(); await new Promise((r) => setTimeout(r, 150)); // let the standby recognizer let go of the mic
   try {
     await Rec.start(LANGS[c.lang()] || 'en-IN', {
-      info: el('info'), pauses: el('pauses'), onText: c.onText, onSrError: c.onSrError,
+      info: el('info'), pauses: el('pauses'), onText: c.onText, onSrError: c.onSrError, autoStop: Mic.voice,
       onLevel: (v) => el('ring').style.setProperty('--level', v.toFixed(2)),
-      onNear: () => setMsg(el('msg'), L('nearLimit'), true), onLimit: () => micStop(mode),
+      onNear: () => setMsg(el('msg'), L('nearLimit'), true), onLimit: () => micStop(mode), onIdle: () => micAbandon(mode),
     });
-    el('btn').classList.add('rec'); el('label').innerHTML = L('listening');
+    el('btn').classList.add('rec'); el('label').innerHTML = L(Mic.voice ? 'awake' : 'listening');
+    if (Mic.voice) $(c.ring).parentElement.classList.add('awake');
   } catch {
-    Mic.busy = false; Mic.wantStop = false;
-    if (mode === 'speak') { $('live').hidden = true; $('liveNote').hidden = true; $('idle').hidden = false; }
-    if (!state.keySet) { setMsg(el('msg'), L('noMicSample'), true); return c.onNoMic(); }
+    const wasVoice = Mic.voice;
+    Mic.busy = false; Mic.wantStop = false; Mic.voice = false; Standby.release();
+    if (mode === 'speak') { $('live').hidden = true; $('liveNote').hidden = true; if (!state.current || $('result').hidden) $('idle').hidden = false; }
+    if (!state.keySet && !wasVoice) { setMsg(el('msg'), L('noMicSample'), true); return c.onNoMic(); }
     return setMsg(el('msg'), L('noMic'));
   }
   Mic.busy = false;
@@ -308,16 +349,28 @@ async function micStart(mode) {
 async function micStop(mode) {
   if (Mic.busy) { Mic.wantStop = true; return; }
   if (!Rec.active) return;
-  const c = CFG[mode], el = (k) => $(c[k]);
+  const c = CFG[mode], el = (k) => $(c[k]), voice = Mic.voice;
   el('btn').classList.remove('rec'); el('btn').disabled = true; el('info').textContent = ''; setMsg(el('msg'), '');
+  $(c.ring).parentElement.classList.remove('awake');
   Live.reset();
   const r = await Rec.stop();
-  if (!r.spoke || r.seconds < 0.8) { el('btn').disabled = false; el('label').innerHTML = c.idle(); return setMsg(el('msg'), L('noHear')); }
-  renderPauses(el('pauses'), r.pauses);
-  el('label').innerHTML = L(c.working);
-  await c.onAudio(r);
-  el('btn').disabled = false; el('label').innerHTML = c.idle();
+  try {
+    if (!r.spoke || r.seconds < 0.8) { if (mode === 'speak' && voice) restoreIdle(); return setMsg(el('msg'), L('noHear')); }
+    renderPauses(el('pauses'), r.pauses);
+    el('label').innerHTML = L(c.working);
+    await (voice && mode === 'speak' ? handleVoice(r) : c.onAudio(r));
+  } finally { el('btn').disabled = false; el('label').innerHTML = c.idle(); Mic.voice = false; Standby.release(); }
 }
+// Woken but she said nothing: quietly go back to standby.
+function micAbandon(mode) {
+  if (!Rec.active) return;
+  const c = CFG[mode];
+  Rec.cancel(); Live.reset(); Mic.voice = false;
+  $(c.btn).classList.remove('rec'); $(c.ring).parentElement.classList.remove('awake'); $(c.info).textContent = ''; $(c.label).innerHTML = c.idle();
+  if (mode === 'speak') restoreIdle();
+  Standby.release();
+}
+function restoreIdle() { $('live').hidden = true; $('liveTr').hidden = true; $('liveNote').hidden = true; if (!state.current || $('result').hidden) $('idle').hidden = false; }
 const micToggle = (mode) => (Rec.active || Mic.busy ? micStop(mode) : micStart(mode));
 
 async function api(path, body) {
@@ -379,10 +432,18 @@ function voiceFor(lang) {
 async function speak(text, lang, msgEl) {
   if (!voices.length) { loadVoices(); if (!voices.length) await new Promise((r) => setTimeout(r, 400)); loadVoices(); }
   const v = window.speechSynthesis && voiceFor(lang);
-  if (!v) return setMsg(msgEl, L('noVoice', { lang }));
-  setMsg(msgEl, ''); speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 0.8;
-  speechSynthesis.speak(u);
+  if (!v) { setMsg(msgEl, L('noVoice', { lang })); return false; }
+  setMsg(msgEl, ''); talk(text, v, 0.8);
+  return true;
+}
+// Every utterance pauses standby listening so Bolo never hears (and wakes) itself.
+function talk(text, voice, rate = 0.95, onEnd) {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.lang = voice.lang; u.rate = rate;
+  let done = false; const finish = () => { if (done) return; done = true; clearTimeout(guard); Standby.release(); onEnd && onEnd(); };
+  const guard = setTimeout(finish, 2500 + text.length * 120); // some engines never fire onend
+  u.onend = finish; u.onerror = finish;
+  Standby.hold(); speechSynthesis.speak(u);
 }
 
 // ---------- Practise ----------
@@ -451,9 +512,9 @@ function renderList() {
 
 // ---------- People ----------
 function renderPeople() {
-  $('peopleList').innerHTML = state.people.map((p) => `<div class="row">${avatar(p.name)}<div class="grow"><b>${esc(p.name)}</b>${p.example ? `<span class="badge">${esc(T('example').en)}</span>` : ''}
+  $('peopleList').innerHTML = sortedPeople().map((p) => `<div class="row">${avatar(p.name)}<div class="grow"><b>${esc(p.name)}</b>${p.favourite ? '<span class="star" aria-label="favourite"> ★</span>' : ''}${p.example ? `<span class="badge">${esc(T('example').en)}</span>` : ''}
     <div class="meta">${esc(p.relationship)} · ${esc(p.lang)} · ${esc(p.respect)}${p.phone ? ' · +' + esc(p.phone) : ''}</div></div>
-    <div class="row-actions"><button class="btn small" data-edit="${esc(p.id)}">${esc(T('edit').en)}</button>
+    <div class="row-actions"><button class="btn small" data-fav="${esc(p.id)}" aria-label="${p.favourite ? 'Remove from favourites' : 'Make favourite'}">${p.favourite ? '★' : '☆'}</button><button class="btn small" data-edit="${esc(p.id)}">${esc(T('edit').en)}</button>
     <button class="btn small" data-del="${esc(p.id)}">${esc(T('del').en)}</button></div></div>`).join('') || `<p class="empty">No one yet. Add the people you text most.</p>`;
 }
 function openSheet(p) {
@@ -479,6 +540,279 @@ function setUserLang(l) {
   state.userLang = l;
   if (state.toLang === l && !state.selected) state.toLang = l === 'English' ? 'Hindi' : 'English';
   save(); renderLabels(); renderLangbar();
+  Standby.stopSR(); Standby.startSR(); // listen for "Bolo" in the new language
+}
+
+// ---------- Hands-free: double clap (on device) ----------
+// Two sharp, short loudness spikes 250–700 ms apart. Speech is sustained, so it is rejected.
+function ClapDetector(rate) {
+  const block = Math.round(rate * 0.01); // 10 ms blocks
+  let sum = 0, n = 0, peak = 0, t = 0, bg = 0.01, prev = 0.01, inSpike = false, start = 0, top = 0, last = -10;
+  function onBlock(rms, pk) {
+    t += 0.01; let fired = false;
+    if (!inSpike) {
+      if (rms > Math.max(0.05, bg * 6) && pk > 0.25 && rms > prev * 3) { inSpike = true; start = t; top = rms; }
+      else bg = bg * 0.98 + rms * 0.02;
+    } else {
+      top = Math.max(top, rms);
+      const dur = t - start;
+      if (rms < top * 0.2) {
+        inSpike = false;
+        if (dur <= 0.12) { const gap = start - last; if (gap >= 0.25 && gap <= 0.7) { fired = true; last = -10; } else last = start; }
+      } else if (dur > 0.2) { inSpike = false; last = -10; } // sustained sound: talking, not clapping
+    }
+    prev = Math.max(rms, 0.002); return fired;
+  }
+  return {
+    push(buf) {
+      let fired = false;
+      for (let i = 0; i < buf.length; i++) {
+        const x = buf[i], a = Math.abs(x); sum += x * x; if (a > peak) peak = a;
+        if (++n === block) { if (onBlock(Math.sqrt(sum / n), peak)) fired = true; sum = 0; n = 0; peak = 0; }
+      }
+      return fired;
+    },
+  };
+}
+let chimeCtx = null;
+function chime() {
+  try {
+    chimeCtx = chimeCtx || new (window.AudioContext || window.webkitAudioContext)(); chimeCtx.resume();
+    const now = chimeCtx.currentTime;
+    [[660, 0], [880, 0.14]].forEach(([f, d]) => {
+      const o = chimeCtx.createOscillator(), g = chimeCtx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, now + d); g.gain.exponentialRampToValueAtTime(0.16, now + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, now + d + 0.22);
+      o.connect(g).connect(chimeCtx.destination); o.start(now + d); o.stop(now + d + 0.25);
+    });
+  } catch { /* no audio output: the screen still says Listening… */ }
+}
+
+// ---------- Hands-free: standby listening for "Bolo" ----------
+D.tapToEnable = ['Tap to turn on hands-free', 'हैंड्स-फ़्री चालू करने के लिए दबाइए', 'హ్యాండ్స్-ఫ్రీ ఆన్ చేయడానికి నొక్కండి'];
+const WAKE_WORDS = new Set(['bolo', 'bollo', 'bolu', 'बोलो', 'బోలో', 'போலோ', 'بولو', 'বোলো', 'ಬೋಲೋ', 'ബോലോ']);
+const Standby = {
+  on: store.get('standby', true), held: 0, sr: null, ctx: null, stream: null, starts: [], unsupported: false, needsTap: false,
+  async enable() {
+    this.on = true; store.set('standby', true); this.unsupported = false; this.starts = [];
+    await this.ensureAudio(); this.startSR(); renderStandby();
+  },
+  disable() { this.on = false; store.set('standby', false); this.stopSR(); this.stopAudio(); renderStandby(); },
+  async ensureAudio() {
+    if (this.stream) { this.ctx.resume().catch(() => {}); return true; }
+    try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    catch { this.needsTap = true; renderStandby(); return false; }
+    this.needsTap = false;
+    const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.src = ctx.createMediaStreamSource(this.stream); this.proc = ctx.createScriptProcessor(2048, 1, 1);
+    const det = ClapDetector(ctx.sampleRate);
+    this.proc.onaudioprocess = (e) => { if (!this.on || this.held || Rec.active || Mic.busy) return; if (det.push(e.inputBuffer.getChannelData(0))) this.wake('clap'); };
+    this.src.connect(this.proc); this.proc.connect(ctx.destination); ctx.resume().catch(() => {});
+    return true;
+  },
+  stopAudio() {
+    if (!this.stream) return;
+    this.proc.onaudioprocess = null; this.src.disconnect(); this.proc.disconnect();
+    this.stream.getTracks().forEach((t) => t.stop()); this.ctx.close().catch(() => {}); this.stream = this.ctx = null;
+  },
+  startSR() {
+    if (!SR || !this.on || this.held || Rec.active || Mic.busy || this.sr || this.unsupported || this.needsTap || !state.userLang) return;
+    const r = new SR(), t0 = Date.now();
+    r.lang = LANGS[state.userLang] || 'en-IN'; r.continuous = true; r.interimResults = true;
+    r.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const words = e.results[i][0].transcript.toLowerCase().split(/[\s,.!?।؟"“”]+/);
+        if (words.some((w) => WAKE_WORDS.has(w))) return this.wake('word');
+      }
+    };
+    r.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { this.needsTap = true; renderStandby(); }
+      else if (e.error === 'language-not-supported') { this.unsupported = true; renderStandby(); }
+    };
+    r.onend = () => { // Chrome ends sessions on its own: restart, unless it keeps failing at once (unsupported browser)
+      if (this.sr !== r) return;
+      this.sr = null;
+      this.starts = this.starts.filter((x) => Date.now() - x < 10000);
+      if (Date.now() - t0 < 1500) this.starts.push(Date.now());
+      if (this.starts.length >= 5) { this.unsupported = true; renderStandby(); showBrowserWarn(true); return; }
+      setTimeout(() => this.startSR(), 250);
+    };
+    this.sr = r; try { r.start(); } catch { this.sr = null; }
+  },
+  stopSR() { const r = this.sr; this.sr = null; if (r) { try { r.abort(); } catch { /* ignore */ } } },
+  hold() { this.held++; this.stopSR(); renderStandby(); },
+  release() { this.held = Math.max(0, this.held - 1); if (!this.held) { renderStandby(); setTimeout(() => this.startSR(), 300); } },
+  wake() {
+    if (!this.on || this.held || Rec.active || Mic.busy || !$('welcome').hidden || !$('personSheet').hidden) return;
+    this.hold();
+    if (state.screen !== 'speak') show('speak');
+    chime();
+    setTimeout(() => { this.release(); micStart('speak', { voice: true }); }, 380); // start after the chime so it isn't recorded
+  },
+};
+function renderStandby() {
+  const b = $('standbyBtn'), live = !!SR && Standby.on && !Standby.needsTap && !Standby.unsupported;
+  b.classList.toggle('on', live); b.classList.toggle('awake', live && Standby.held > 0); b.setAttribute('aria-pressed', String(live));
+  $('standbyText').innerHTML = !SR || Standby.unsupported ? 'Hands-free not available here' : Standby.on && Standby.needsTap ? L('tapToEnable') : Standby.on ? L('listeningFor') : L('standbyPaused');
+}
+
+// ---------- Hands-free: Bolo speaks back ----------
+function reply(text, { lang, listen = false, then } = {}) {
+  const box = $('boloSays'); box.hidden = !text; box.textContent = text || '';
+  loadVoices();
+  const v = text && window.speechSynthesis && voiceFor(lang || state.userLang);
+  const after = () => { if (then) then(); if (listen) listenAgain(); };
+  if (v) talk(text, v, 0.95, after);
+  else if (listen || then) { Standby.hold(); setTimeout(() => { Standby.release(); after(); }, 1400); } // no voice on device: text only
+}
+function replyKey(key, vars, opts = {}) { const t = T(key, vars); reply(t.sub || t.en, { ...opts, lang: t.sub ? state.userLang : 'English' }); }
+function listenAgain(mode = 'speak') { chime(); setTimeout(() => micStart(mode, { voice: true }), 380); }
+
+// ---------- Hands-free: commands ----------
+const REL_WORDS = ['son-in-law', 'son in law', 'daughter-in-law', 'daughter in law', 'teacher', 'friend', 'daughter', 'son', 'neighbour', 'neighbor', 'sister', 'brother', 'mother', 'father', 'doctor'];
+const LANG_WORDS = { 'तमिल': 'Tamil', 'हिंदी': 'Hindi', 'हिन्दी': 'Hindi', 'तेलुगु': 'Telugu', 'उर्दू': 'Urdu', 'बंगाली': 'Bengali', 'कन्नड़': 'Kannada', 'मलयालम': 'Malayalam', 'मराठी': 'Marathi', 'अंग्रेज़ी': 'English', 'इंग्लिश': 'English',
+  'తమిళం': 'Tamil', 'హిందీ': 'Hindi', 'తెలుగు': 'Telugu', 'ఉర్దూ': 'Urdu', 'ఇంగ్లీష్': 'English', 'కన్నడ': 'Kannada', 'మలయాళం': 'Malayalam', 'బెంగాలీ': 'Bengali', 'మరాఠీ': 'Marathi' };
+const findPersonIn = (t) => state.people.find((p) => { const n = simple(p.name).split(' ')[0]; return n && t.includes(' ' + n + ' '); });
+// Small on-device parser: used without a key (Sample mode), and for quick yes/no/cancel with a key.
+function localIntent(text) {
+  const t = ' ' + text.toLowerCase().replace(/[.,!?।؟"“”]/g, ' ').replace(/\s+/g, ' ').trim() + ' ', has = (re) => re.test(t);
+  if (has(/ (stop listening|so jao|सो जाओ|సో జావో|నిద్రపో) /)) return { intent: 'standby_off' };
+  if (state.pending) {
+    if (has(/ (yes|yeah|haan|han|haa|ha|ji|haanji|avunu|avnu|sare|ok|okay|हाँ|हां|हा|जी|हाँजी|అవును|సరే|ఓకే|ஆமா|ஆம்|சரி|ہاں|جی|হ্যাঁ|ಹೌದು|അതെ|होय) /)) return { intent: 'confirm_yes' };
+    if (has(/ (no|nahi|nahin|nako|vaddu|नहीं|नही|ना|నో|వద్దు|కాదు|இல்லை|வேண்டாம்|نہیں|না|ಬೇಡ|വേണ്ട|नको) /)) return { intent: 'confirm_no' };
+  }
+  if (has(/ (cancel|chhodo|chodo|छोड़ो|छोडो|रद्द|వదిలేయ్|వదిలేయి|రద్దు) /)) return { intent: 'cancel' };
+  if (has(/ (help|what can i say|madad|मदद|సహాయం|உதவி|مدد) /)) return { intent: 'help' };
+  if (has(/ (favou?rite|pasandida|पसंदीदा|ఇష్టమైన|ఫేవరెట్|फेवरेट) /)) {
+    const p = findPersonIn(t); if (!p) return null;
+    return { intent: has(/ (not|remove|un|nahi|हटाओ) /) ? 'unfavourite' : 'favourite', params: { person: p.name } };
+  }
+  if (has(/ (send|bhej|bhejo|भेज|भेजो|పంపు|పంపించు|அனுப்பு|بھیج|بھیجو|পাঠাও|ಕಳುಹಿಸು|पाठव) /)) return { intent: 'send', needsConfirm: true };
+  if (has(/ (practi[cs]e|abhyas|अभ्यास|సాధన|பயிற்சி|مشق) /) && !has(/ (list|सूची|జాబితా) /)) return { intent: 'practise' };
+  if (has(/ (again|repeat|phir se|phirse|dobara|फिर|दोबारा|మళ్ళీ|మళ్లీ|மீண்டும்|دوبارہ|پھر) /)) return { intent: 'hear_again' };
+  if (has(/ (practice list|अभ्यास सूची|సాధన జాబితా) /)) return { intent: 'go_to', params: { screen: 'practice' } };
+  if (has(/ (people|लोग|వ్యక్తులు) /)) return { intent: 'go_to', params: { screen: 'people' } };
+  if (has(/ (settings|सेटिंग|సెట్టింగ్స్) /)) return { intent: 'go_to', params: { screen: 'settings' } };
+  const m = t.match(/ (?:add|jodo|जोड़ो|जोडो|చేర్చు) ([^\s]+)/) || t.match(/ ([^\s]+) (?:को )?(?:जोड़ो|जोडो|jodo|ని చేర్చు)/);
+  if (m) {
+    const name = m[1].replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+    const lang = Object.keys(LANGS).find((l) => t.includes(' ' + l.toLowerCase() + ' ')) || Object.entries(LANG_WORDS).find(([w]) => t.includes(w))?.[1];
+    return { intent: 'add_person', params: { name, relationship: REL_WORDS.find((r) => t.includes(' ' + r + ' ')) || '', lang: lang || '', tone: ['formal', 'respectful', 'casual'].find((x) => t.includes(' ' + x + ' ')) || '', number: (t.match(/\d[\d ]{6,}\d/) || [''])[0].replace(/\D/g, '') } };
+  }
+  return null;
+}
+const pendingText = () => (state.pending ? `${state.pending.intent.replace('_', ' ')} ${state.pending.params?.person || state.pending.params?.name || ''}`.trim() : '');
+async function handleVoice(r) {
+  const text = (r.transcript || '').trim();
+  if (!text) { if (state.keySet) return compose(r); return replyKey('needsKey'); } // no live text in this browser: treat it as a message
+  let cmd = state.pending || !state.keySet || text.split(/\s+/).length <= 4 ? localIntent(text) : null;
+  if (!cmd && state.keySet) {
+    try {
+      cmd = await api('/api/command', { text, userLang: state.userLang, screen: state.screen, pending: pendingText(),
+        people: state.people.map((p) => ({ name: p.name, relationship: p.relationship, lang: p.lang, tone: p.respect, favourite: !!p.favourite })) });
+    } catch (e) { return reply(e.message); }
+  }
+  if (!cmd) return replyKey('needsKey');
+  if (cmd.intent === 'compose') {
+    const p = cmd.params && cmd.params.person && matchPerson(cmd.params.person);
+    if (p) selectPerson(p);
+    else if (!selectedPerson() && !state.toLang) return replyKey('whoFor', {}, { listen: true });
+    await compose(r);
+    if (state.current && !$('result').hidden) reply(cmd.say || '');
+    return;
+  }
+  return runIntent(cmd);
+}
+function refreshPeople() { renderChips(); if (state.screen === 'people') renderPeople(); }
+function runIntent(cmd, confirmed = false) {
+  const p = cmd.params || {}, who = p.person ? matchPerson(p.person) : null;
+  const done = (key, vars) => (!confirmed && cmd.say ? reply(cmd.say) : replyKey(key, vars));
+  const ask = (key, vars) => { state.pending = cmd; replyKey(key, vars, { listen: true }); };
+  const noPerson = () => replyKey('noPerson', { name: p.person || p.name || '' });
+  switch (cmd.intent) {
+    case 'standby_off': replyKey('standbyOff'); return Standby.disable();
+    case 'confirm_yes': { const pend = state.pending; state.pending = null; return pend ? runIntent(pend, true) : replyKey('tryAgain'); }
+    case 'confirm_no': case 'cancel': state.pending = null; return replyKey('doneCancel');
+    case 'help': show('speak'); return replyKey('helpSay');
+    case 'go_to': show(['speak', 'people', 'practice', 'settings'].includes(p.screen) ? p.screen : 'speak'); return reply(cmd.say || '');
+    case 'hear_again': return state.current ? speak(state.current.res.line, state.current.toLang, $('ttsMsg')) : replyKey('noMessage');
+    case 'practise': {
+      if (!state.current) return replyKey('noMessage');
+      const c = state.current; startPractise({ line: c.res.line, say: c.res.sayItLikeThis, lang: c.toLang });
+      return reply(cmd.say || '', { then: () => listenAgain('practise') });
+    }
+    case 'send': {
+      if (!state.current) return replyKey('noMessage');
+      if (!confirmed) return ask('confirmSend', { name: state.current.person ? state.current.person.name : state.current.toLang });
+      return openWhatsApp();
+    }
+    case 'delete_person': {
+      if (!who) return noPerson();
+      if (!confirmed) return ask('confirmDelete', { name: who.name });
+      state.people = state.people.filter((x) => x !== who); if (state.selected === who.id) state.selected = null;
+      save(); refreshPeople(); return replyKey('doneDelete', { name: who.name });
+    }
+    case 'add_person': {
+      const name = (p.name || '').trim(); if (!name) return replyKey('tryAgain');
+      const np = { id: 'p' + Date.now(), name, relationship: p.relationship || 'friend', lang: LANGS[p.lang] ? p.lang : state.toLang,
+        respect: ['casual', 'respectful', 'formal'].includes((p.tone || '').toLowerCase()) ? p.tone.toLowerCase() : 'respectful', phone: (p.number || '').replace(/\D/g, ''), favourite: false, example: false };
+      if (np.phone && !confirmed) return ask('confirmAdd', { name, num: np.phone.split('').join(' ') }); // read the number back first
+      const same = state.people.find((x) => simple(x.name) === simple(name));
+      if (same) Object.assign(same, { ...np, id: same.id, favourite: same.favourite }); else state.people.push(np);
+      save(); refreshPeople(); return done('doneAdd', { name, rel: np.relationship, lang: np.lang });
+    }
+    case 'rename_person': if (!who || !p.newName) return noPerson(); who.name = p.newName; save(); refreshPeople(); return done('doneEdit', { name: who.name });
+    case 'edit_person': {
+      if (!who) return noPerson();
+      const f = (p.field || '').toLowerCase(), v = (p.value || '').trim();
+      if (f === 'name' && v) who.name = v;
+      else if (f === 'relationship' && v) who.relationship = v;
+      else if ((f === 'lang' || f === 'language') && LANGS[v]) who.lang = v;
+      else if ((f === 'tone' || f === 'respect') && ['casual', 'respectful', 'formal'].includes(v.toLowerCase())) who.respect = v.toLowerCase();
+      else if ((f === 'number' || f === 'phone') && v) who.phone = v.replace(/\D/g, '');
+      else return replyKey('tryAgain');
+      if (state.selected === who.id) selectPerson(who);
+      save(); refreshPeople(); return done('doneEdit', { name: who.name });
+    }
+    case 'favourite': case 'unfavourite':
+      if (!who) return noPerson();
+      who.favourite = cmd.intent === 'favourite'; save(); refreshPeople(); return done(who.favourite ? 'doneFav' : 'doneUnfav', { name: who.name });
+    case 'set_my_language': if (!LANGS[p.lang]) return replyKey('tryAgain'); setUserLang(p.lang); return done('doneLang', { lang: p.lang });
+    case 'set_their_language':
+      if (!LANGS[p.lang]) return replyKey('tryAgain');
+      state.toLang = p.lang; if (selectedPerson() && selectedPerson().lang !== p.lang) state.selected = null;
+      save(); renderLangbar(); renderChips(); return done('doneLang', { lang: p.lang });
+    default: return cmd.say ? reply(cmd.say) : replyKey(state.keySet ? 'tryAgain' : 'needsKey');
+  }
+}
+// Browsers usually block opening another app without a tap, so fall back to a big green button.
+function openWhatsApp() {
+  replyKey('opening');
+  let win = null;
+  try { win = window.open($('waBtn').href, '_blank'); if (win) win.opener = null; } catch { /* blocked */ }
+  setTimeout(() => {
+    if (!win || win.closed) { $('waBtn').classList.add('pulse'); $('waBtn').scrollIntoView({ block: 'center' }); $('waBtn').focus(); replyKey('tapGreen'); }
+  }, 1500);
+}
+function renderHelp() {
+  const i = IDX[state.userLang];
+  $('helpList').innerHTML = HELP.map((r) => `<li>${esc(r[0])}${i ? `<span class="sub">${esc(r[i])}</span>` : ''}</li>`).join('');
+}
+
+// ---------- Browser check: voice features need Chrome or Edge ----------
+function browserInfo() {
+  const ua = navigator.userAgent, brands = ((navigator.userAgentData && navigator.userAgentData.brands) || []).map((b) => b.brand).join(' ');
+  const name = navigator.brave ? 'Brave' : /Firefox\//.test(ua) ? 'Firefox' : /OPR\/|Opera/.test(ua + brands) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet'
+    : /Edg\//.test(ua) || /Microsoft Edge/.test(brands) ? 'Edge' : /Google Chrome/.test(brands) || (/Chrome\//.test(ua) && !/Electron|Chromium/.test(ua + brands)) ? 'Chrome'
+      : /Safari\//.test(ua) && !/Chrome\//.test(ua) ? 'Safari' : 'this browser';
+  return { name, ok: (name === 'Chrome' || name === 'Edge') && !!SR };
+}
+function showBrowserWarn(srFailed = false) {
+  const b = browserInfo(); let msg = '';
+  if (!window.isSecureContext) msg = `The microphone only works on http://localhost:3000 or an https:// address. Open Bolo from there.`;
+  else if (!b.ok || srFailed) msg = `Bolo’s voice features (live text, “Hey Bolo”, voice commands) work in Google Chrome or Microsoft Edge. You’re using ${b.name}, so they may not work here. Open ${location.origin} in Chrome or Edge.`;
+  try { if (!msg || sessionStorage.getItem('bolo.warnClosed') === msg) return; } catch { /* ignore */ }
+  $('browserWarnText').textContent = msg; $('browserWarn').hidden = false;
 }
 
 // ---------- Wiring ----------
@@ -492,7 +826,8 @@ function init() {
     const chip = t.closest('[data-chip]');
     if (chip) { const p = personById(chip.dataset.chip); return selectPerson(state.selected === p.id ? null : p); }
     if (t.closest('[data-add]')) return openSheet(null);
-    const wl = t.closest('[data-welcome]'); if (wl) { setUserLang(wl.dataset.welcome); $('welcome').hidden = true; return renderSpeak(); }
+    const wl = t.closest('[data-welcome]'); if (wl) { setUserLang(wl.dataset.welcome); $('welcome').hidden = true; renderSpeak(); if (Standby.on) Standby.enable(); return; }
+    const fav = t.closest('[data-fav]'); if (fav) { const p = personById(fav.dataset.fav); p.favourite = !p.favourite; save(); return refreshPeople(); }
     const ed = t.closest('[data-edit]'); if (ed) return openSheet(personById(ed.dataset.edit));
     const del = t.closest('[data-del]');
     if (del) {
@@ -563,6 +898,23 @@ function init() {
   }).catch(() => { $('banner').hidden = false; $('banner').textContent = 'Bolo’s server isn’t reachable, so you’ll see samples.'; });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  // Hands-free standby: pill toggles it; the first tap anywhere unlocks audio (browsers need one gesture).
+  $('standbyBtn').addEventListener('click', () => { if (Standby.on && !Standby.needsTap && !Standby.unsupported) Standby.disable(); else Standby.enable(); });
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('#standbyBtn')) return;
+    if (Standby.ctx) Standby.ctx.resume().catch(() => {});
+    if (Standby.on && Standby.needsTap && state.userLang) Standby.enable();
+  });
+  $('browserWarnClose').addEventListener('click', () => { try { sessionStorage.setItem('bolo.warnClosed', $('browserWarnText').textContent); } catch { /* ignore */ } $('browserWarn').hidden = true; });
+  showBrowserWarn();
+  renderStandby();
+  if (state.userLang && Standby.on) {
+    const go = () => Standby.enable();
+    if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'microphone' }).then((p) => (p.state === 'granted' ? go() : (Standby.needsTap = true, renderStandby()))).catch(go);
+    else { Standby.needsTap = true; renderStandby(); }
+  }
+
   show('speak');
   if (!state.userLang) showWelcome();
 }
