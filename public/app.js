@@ -65,11 +65,11 @@ const I18N = {
   Arabic: { people: 'الأشخاص', learn: 'تعلّم', settings: 'الإعدادات', iSpeak: 'أنا أتكلم', theyRead: 'هم يقرؤون', sayIt: 'قُلها بلغتك.', sayItSub: 'اختر شخصًا، أو اختر اللغتين وتكلّم.', tapSpeak: 'اضغط للتحدث', listening: 'نستمع…', writing: 'نكتب رسالتك…', forPerson: 'إلى {name} · {lang}', forLang: 'باللغة {lang}', send: 'أرسل عبر واتساب', copy: 'نسخ', copied: 'تم النسخ.', details: 'التفاصيل', hideDetails: 'إخفاء التفاصيل', sayLike: 'قُلها هكذا', meaning: 'المعنى', tone: 'النبرة', hear: 'استمع', sentToday: 'أُرسلت اليوم', retry: 'حاول مرة أخرى', busy: 'بولو مشغول، نحاول مرة أخرى…', needKeyTitle: 'يحتاج بولو إلى مفتاح Gemini للترجمة.', pasteKey: 'الصق مفتاح Gemini الخاص بك', save: 'حفظ', trySample: 'أو جرّب نموذجًا', sampleBanner: 'وضع النموذج: أضف مفتاح Gemini في الإعدادات لاستخدام صوتك.', addKey: 'أضف مفتاحًا', sample: 'نموذج', addPerson: 'أضف شخصًا', name: 'الاسم', relation: 'صلة القرابة', theirLang: 'لغتهم', favourite: 'مفضّل', delete: 'حذف', cancel: 'إلغاء', listen: 'استمع', sayItStep: 'قُلها', recall: 'تذكّر', good: 'أحسنت!', almost: 'قريب جدًا — استمع مرة أخرى.', next: 'التالي', back: 'رجوع', welcome: 'ما اللغة التي تتكلمها؟', listeningFor: 'نستمع لكلمة “بولو”', clearData: 'امسح بياناتي', learnSub: 'دروس من رسائلك أنت.', noPeople: 'لا أحد بعد. أضف الأشخاص الذين تراسلهم أكثر.' },
 };
 // Message log strings (every card is saved: sent, copied or not sent).
-Object.assign(EN, { today: 'Your messages today', allMessages: 'All your messages', showAll: 'Show all', showToday: 'Show today', nothingToday: 'Nothing yet today.', st_sent: 'Sent', st_copied: 'Copied', st_draft: 'Not sent' });
-Object.assign(I18N.Hindi, { today: 'आज के संदेश', allMessages: 'आपके सारे संदेश', showAll: 'सब दिखाएँ', showToday: 'आज के दिखाएँ', nothingToday: 'आज अभी कुछ नहीं।', st_sent: 'भेजा', st_copied: 'कॉपी किया', st_draft: 'नहीं भेजा' });
-Object.assign(I18N.Urdu, { today: 'آج کے پیغامات', allMessages: 'آپ کے سارے پیغامات', showAll: 'سب دکھائیں', showToday: 'آج کے دکھائیں', nothingToday: 'آج ابھی کچھ نہیں۔', st_sent: 'بھیجا', st_copied: 'کاپی کیا', st_draft: 'نہیں بھیجا' });
-Object.assign(I18N.Telugu, { today: 'ఈరోజు సందేశాలు', allMessages: 'మీ అన్ని సందేశాలు', showAll: 'అన్నీ చూపించు', showToday: 'ఈరోజువి చూపించు', nothingToday: 'ఈరోజు ఇంకా ఏమీ లేదు.', st_sent: 'పంపారు', st_copied: 'కాపీ చేశారు', st_draft: 'పంపలేదు' });
-Object.assign(I18N.Tamil, { today: 'இன்றைய செய்திகள்', allMessages: 'உங்கள் எல்லா செய்திகளும்', showAll: 'எல்லாம் காட்டு', showToday: 'இன்றையவை காட்டு', nothingToday: 'இன்று இன்னும் எதுவும் இல்லை.', st_sent: 'அனுப்பியது', st_copied: 'நகலெடுத்தது', st_draft: 'அனுப்பவில்லை' });
+Object.assign(EN, { kindWords: 'Words', kindSentences: 'Sentences', wordsFirst: 'Lessons start with words. After you learn 12 words in a language, they move on to short sentences.', today: 'Your messages today', allMessages: 'All your messages', showAll: 'Show all', showToday: 'Show today', nothingToday: 'Nothing yet today.', st_sent: 'Sent', st_copied: 'Copied', st_draft: 'Not sent' });
+Object.assign(I18N.Hindi, { kindWords: 'शब्द', kindSentences: 'वाक्य', wordsFirst: 'पाठ शब्दों से शुरू होते हैं। किसी भाषा के 12 शब्द सीखने के बाद छोटे वाक्य आते हैं।', today: 'आज के संदेश', allMessages: 'आपके सारे संदेश', showAll: 'सब दिखाएँ', showToday: 'आज के दिखाएँ', nothingToday: 'आज अभी कुछ नहीं।', st_sent: 'भेजा', st_copied: 'कॉपी किया', st_draft: 'नहीं भेजा' });
+Object.assign(I18N.Urdu, { kindWords: 'الفاظ', kindSentences: 'جملے', wordsFirst: 'سبق الفاظ سے شروع ہوتے ہیں۔ کسی زبان کے 12 الفاظ سیکھنے کے بعد چھوٹے جملے آتے ہیں۔', today: 'آج کے پیغامات', allMessages: 'آپ کے سارے پیغامات', showAll: 'سب دکھائیں', showToday: 'آج کے دکھائیں', nothingToday: 'آج ابھی کچھ نہیں۔', st_sent: 'بھیجا', st_copied: 'کاپی کیا', st_draft: 'نہیں بھیجا' });
+Object.assign(I18N.Telugu, { kindWords: 'పదాలు', kindSentences: 'వాక్యాలు', wordsFirst: 'పాఠాలు పదాలతో మొదలవుతాయి. ఒక భాషలో 12 పదాలు నేర్చుకున్నాక చిన్న వాక్యాలు వస్తాయి.', today: 'ఈరోజు సందేశాలు', allMessages: 'మీ అన్ని సందేశాలు', showAll: 'అన్నీ చూపించు', showToday: 'ఈరోజువి చూపించు', nothingToday: 'ఈరోజు ఇంకా ఏమీ లేదు.', st_sent: 'పంపారు', st_copied: 'కాపీ చేశారు', st_draft: 'పంపలేదు' });
+Object.assign(I18N.Tamil, { kindWords: 'சொற்கள்', kindSentences: 'வாக்கியங்கள்', wordsFirst: 'பாடங்கள் சொற்களில் தொடங்கும். ஒரு மொழியில் 12 சொற்கள் கற்ற பிறகு சிறிய வாக்கியங்கள் வரும்.', today: 'இன்றைய செய்திகள்', allMessages: 'உங்கள் எல்லா செய்திகளும்', showAll: 'எல்லாம் காட்டு', showToday: 'இன்றையவை காட்டு', nothingToday: 'இன்று இன்னும் எதுவும் இல்லை.', st_sent: 'அனுப்பியது', st_copied: 'நகலெடுத்தது', st_draft: 'அனுப்பவில்லை' });
 function t(key, vars = {}) {
   const s = (I18N[state.userLang] && I18N[state.userLang][key]) || EN[key] || key;
   return s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
@@ -357,8 +357,14 @@ async function composeFrom(rec, text) {
   const slow = setTimeout(() => { $('micLabel').textContent = t('busy'); }, 8000); // calm note while the server retries
   try {
     const res = await api('/api/compose', body);
-    const g = matchPerson(res.contactGuess);
-    if (g && res.contactGuess && (!p || g.id !== p.id)) selectPerson(g);
+    const g = res.contactGuess && matchPerson(res.contactGuess);
+    if (g && (!p || g.id !== p.id)) selectPerson(g);
+    // She named someone else and their language ("my sabziwala, he only speaks English"): follow her, not the selected person.
+    if (res.lineLang && LANGS[res.lineLang] && res.lineLang !== state.toLang) {
+      if (!g || g.lang !== res.lineLang) state.selected = null;
+      state.toLang = res.lineLang; save(); renderLangbar(); renderChips();
+    }
+    state.recipient = selectedPerson() ? '' : res.recipient || '';
     showResult(res, state.toLang, false);
   } catch (e) {
     restoreIdle(); setBusy(errText(e), e.code === 'key' || e.code === 'daily' ? null : () => { setBusy(null); $('live').hidden = false; composeFrom(rec, words).catch(() => {}); });
@@ -367,20 +373,24 @@ async function composeFrom(rec, text) {
 // Every card Bolo writes goes into her message log at once (status "draft" = not sent), whether or not she sends it.
 function showResult(res, toLang, sample) {
   const p = selectedPerson(), d = data();
-  const entry = { id: 'm' + Date.now(), personId: p ? p.id : null, personName: p ? p.name : '', lang: toLang, text: res.line, say: res.sayItLikeThis || '',
+  const entry = { id: 'm' + Date.now(), personId: p ? p.id : null, personName: p ? p.name : state.recipient || '', lang: toLang, text: res.line, say: res.sayItLikeThis || '',
     meaning: res.meaningBack || '', note: res.respectNote || '', youSaid: res.messageOnly || res.youSaid || '', status: 'draft', at: Date.now() };
-  d.sent.push(entry); if (d.sent.length > 500) d.sent.splice(0, d.sent.length - 500); save();
-  state.current = { res, person: p, toLang, sample, msgId: entry.id };
+  d.sent.push(entry); if (d.sent.length > 500) d.sent.splice(0, d.sent.length - 500);
+  d.counters[toLang] = (d.counters[toLang] || 0) + 1; // every message she writes counts towards a lesson, sent or not
+  if (d.counters[toLang] >= 5 && hasKey() && !state.sample) { d.counters[toLang] = 0; makeLesson(toLang, true); }
+  save();
+  state.current = { res, person: p, toLang, sample, msgId: entry.id, recipient: p ? '' : state.recipient || '' };
+  state.recipient = '';
   renderResult(); renderSent();
   if (document.hidden && 'Notification' in window && Notification.permission === 'granted') { // Bolo is in a background tab
     try { const n = new Notification('Bolo', { body: res.line, tag: 'bolo' }); n.onclick = () => { window.focus(); n.close(); }; } catch { /* ignore */ }
   }
 }
 function renderResult() {
-  const { res, person, toLang, sample } = state.current;
+  const { res, person, toLang, sample, recipient } = state.current;
   $('idle').hidden = true; $('live').hidden = true; $('liveTr').hidden = true; $('liveNote').hidden = true; setBusy(null);
   $('resSample').hidden = !sample;
-  $('resFor').textContent = person ? t('forPerson', { name: person.name, lang: toLang }) : t('forLang', { lang: toLang });
+  $('resFor').textContent = person || recipient ? t('forPerson', { name: person ? person.name : recipient, lang: toLang }) : t('forLang', { lang: toLang });
   $('resLine').textContent = res.line; $('resLine').lang = code(toLang);
   $('resSay').textContent = res.sayItLikeThis || ''; $('resSay').lang = code(state.userLang);
   $('resMeaning').textContent = res.meaningBack || ''; $('resMeaning').lang = code(state.userLang);
@@ -397,13 +407,8 @@ const used = (m) => m.status !== 'draft'; // old/sample entries have no status: 
 function markUsed(status) {
   const c = state.current; if (!c) return;
   const d = data(), p = c.person && personById(c.person.id), m = d.sent.find((x) => x.id === c.msgId);
-  const wasUsed = m && used(m);
   if (m && (status === 'sent' || m.status !== 'sent')) { m.status = status; m.at = Date.now(); }
   if (p) p.lastUsed = Date.now();
-  if (!wasUsed) {
-    d.counters[c.toLang] = (d.counters[c.toLang] || 0) + 1;
-    if (d.counters[c.toLang] >= 5 && hasKey() && !state.sample) { d.counters[c.toLang] = 0; makeLesson(c.toLang, true); }
-  }
   save();
   if (status !== 'sent') { renderSent(); return; }
   state.current = null; $('result').hidden = true; restoreIdle(); renderSent(); renderChips();
@@ -501,18 +506,21 @@ function renderLearn() {
   $('lessonList').innerHTML = lessons.length ? lessons.map((l) => {
     const done = l.phrases.filter(isLearned).length, due = l.phrases.filter(isDue).length;
     return `<button class="card lesson-card" data-lesson="${esc(l.id)}">${ringSvg(done, l.phrases.length)}<span><span class="t" dir="auto">${esc(l.title)}</span>
-      <span class="meta" style="display:block">${esc(l.lang)} · ${esc(t('learnedOf', { a: done, b: l.phrases.length }))}</span>${due ? `<span class="due">${esc(t('toReview', { n: due }))}</span>` : ''}</span></button>`;
-  }).join('') : `<p class="empty">${esc(t('learnEmpty'))}</p>`;
-  const langs = [...new Set(data().sent.filter(used).map((m) => m.lang))].filter((l) => data().sent.filter((m) => used(m) && m.lang === l).length >= 3);
+      <span class="meta" style="display:block">${esc(l.lang)} · ${esc(t(l.kind === 'sentences' ? 'kindSentences' : 'kindWords'))} · ${esc(t('learnedOf', { a: done, b: l.phrases.length }))}</span>${due ? `<span class="due">${esc(t('toReview', { n: due }))}</span>` : ''}</span></button>`;
+  }).join('') + `<p class="soft-note">${esc(t('wordsFirst'))}</p>` : `<p class="empty">${esc(t('learnEmpty'))}</p>`;
+  const langs = [...new Set(data().sent.map((m) => m.lang))].filter((l) => data().sent.filter((m) => m.lang === l).length >= 3);
   $('makeLessons').innerHTML = hasKey() && !state.sample ? langs.map((l) => `<button class="btn" data-make="${esc(l)}">${esc(t('makeLesson', { lang: l }))}</button>`).join('') : '';
 }
 async function makeLesson(lang, auto = false) {
-  const messages = data().sent.filter((m) => used(m) && m.lang === lang).slice(-20).map((m) => m.text);
+  const messages = data().sent.filter((m) => m.lang === lang).slice(-20).map((m) => m.text);
+  const prior = data().lessons[lang] || [];
+  const wordsLearned = prior.filter((l) => l.kind !== 'sentences').flatMap((l) => l.phrases).filter(isLearned).length;
+  const kind = wordsLearned >= 12 ? 'sentences' : 'words', known = prior.flatMap((l) => l.phrases.map((x) => x.text));
   if (!messages.length) return sayKey('noMessage');
   if (!auto) setMsg($('learnMsg'), t('making'), true);
   try {
-    const r = await api('/api/lesson', { lang, userLang: state.userLang, messages });
-    const d = data(); (d.lessons[lang] = d.lessons[lang] || []).push({ id: 'l' + Date.now(), lang, title: r.title, createdAt: Date.now(),
+    const r = await api('/api/lesson', { lang, userLang: state.userLang, messages, kind, known });
+    const d = data(); (d.lessons[lang] = d.lessons[lang] || []).push({ id: 'l' + Date.now(), lang, kind, title: r.title, createdAt: Date.now(),
       phrases: r.phrases.map((p) => ({ text: p.text, say: p.sayItLikeThis, meaning: p.meaning, correct: 0, stage: 0, due: 0 })) });
     save(); setMsg($('learnMsg'), ''); sayKey('lessonReady', {}, { silent: auto && Mic.voice });
     if (state.screen === 'learn') renderLearn();
@@ -728,6 +736,7 @@ async function handleVoice(r) {
       return sayKey('confirmNew', { name: np.name, rel: np.relationship, lang: np.lang }, { listen: true });
     }
     if (who) selectPerson(who);
+    if (LANGS[p.lang] && p.lang !== state.toLang) { if (!who) state.selected = null; state.toLang = p.lang; save(); renderLangbar(); renderChips(); } // she said which language they read
     await composeFrom(r, p.message || text);
     if (state.current && !$('result').hidden) sayKey('ready', { name: state.current.person ? state.current.person.name : state.toLang }, { silent: false });
     return;

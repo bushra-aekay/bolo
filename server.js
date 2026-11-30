@@ -15,7 +15,7 @@ const KEY = KEYS[0] || '';
 const MODELS = [...new Set([(process.env.GEMINI_MODEL || '').trim() || 'gemini-3.5-flash', 'gemini-3.5-flash-lite'])];
 // 3 minutes of 16 kHz mono 16-bit WAV is ~5.8 MB, ~7.7 MB as base64; 10 MB leaves room for JSON.
 const MAX_BODY = 10 * 1024 * 1024;
-const GEMINI_TIMEOUT_MS = 30000;
+const GEMINI_TIMEOUT_MS = 15000; // Google sometimes hangs; moving on after 15 s (then retrying) is faster than waiting 30 s
 const DAILY_LIMIT = Number(process.env.DAILY_LIMIT) || 500; // calls per day on the server's own key
 const RATE = { '/api/compose': 20, '/api/translate-live': 40, '/api/command': 30, '/api/lesson': 5 }; // per IP per minute
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -71,8 +71,14 @@ function composePrompt(userLang, c, people, text, hasAudio) {
   const source = hasAudio
     ? `Listen to the audio: that is exactly what she said (any language or mix of languages).${text ? ` A rough live speech-to-text draft follows; it often mishears names and words, so always trust the audio over it: """${text}""".` : ''} `
     : `Her words, from live speech-to-text (may contain recognition mistakes, rambling or repeats): """${text}""". `;
-  return `You help a parent who speaks ${userLang} send a message to ${who}. ` +
+  return `You help a parent who speaks ${userLang} send a message. The person selected in the app is ${who}, but that is only a default. ` +
+    `FIRST decide who the message is really for: if her words address or name someone else (another name, or a role such as sabziwala, maid, neighbour, teacher, driver), ` +
+    `the message is for THAT person, not ${c.name || 'the selected person'}. If she also says which language they read or speak ("he only speaks English"), the message must be written in that language. ` +
     `${source}Write the message she wants to send as a short, natural, clean ${c.lang} message at a ${c.respect} level suitable for an Indian family. ` +
+    `Fix every grammar, spelling and word-order mistake (her speech may be broken or mixed); the final message must be fully correct, natural ${c.lang}. ` +
+    `If she says the message is for someone else and says which language they read (e.g. "message my sabziwala, he only speaks English, that…"), ` +
+    `write the line in THAT language instead, without those command words, set lineLang to that language and recipient to who it is for (e.g. "sabziwala"). ` +
+    `Otherwise lineLang = ${c.lang} and recipient is empty. ` +
     `Keep her meaning; do not add facts. Transliterate the message into ${userLang} script so she can read it aloud. ${list}Return only the JSON fields.\n` +
     `Fields: youSaid = her words exactly, in ${userLang} script. messageOnly = her message without the command words that name the person (same as youSaid if there are none). ` +
     `line = the message in the recipient's language and its own script, without the command words. ` +
@@ -85,10 +91,15 @@ function translatePrompt(text, fromLang, toLang, tone) {
     `Translate only what is there; do not add facts or finish sentences. Use ${toLang} script. Return JSON {"translation": "..."}.\nSpeech: """${text}"""`;
 }
 
-function lessonPrompt(lang, userLang, messages) {
-  return `These are ${lang} messages a ${userLang}-speaking parent sent to family and friends:\n${messages.map((m, i) => `${i + 1}. ${m}`).join('\n')}\n` +
-    `Make one short lesson so she can learn to say them herself. Pick 5 to 8 short, useful chunks (2 to 6 words) taken from these messages ` +
-    `(greetings, food, time, family words), ordered from easy to hard. title = a warm lesson title in ${userLang}, max 5 words. ` +
+// Words first; once she has learned enough words, lessons move on to short sentences. Already-taught items are skipped.
+function lessonPrompt(lang, userLang, messages, kind, known) {
+  const pick = kind === 'sentences'
+    ? `Pick 5 or 6 short, complete, useful sentences (4 to 10 words) she can reuse, taken or lightly adapted from these messages, ordered from easy to hard.`
+    : `Pick 6 to 8 single useful WORDS from these messages (a two-word fixed expression like a greeting is fine, nothing longer): people, family, food, time, days, everyday verbs. Order from easy to hard.`;
+  return `These are ${lang} messages a ${userLang}-speaking parent wrote to family and friends:\n${messages.map((m, i) => `${i + 1}. ${m}`).join('\n')}\n` +
+    `Make one short lesson so she can learn to say them herself. ${pick} ` +
+    (known.length ? `Do not repeat anything she has already been taught: ${known.join(', ')}. ` : '') +
+    `title = a warm lesson title in ${userLang}, max 5 words. ` +
     `For each phrase: text = the chunk in ${lang} script exactly as in the messages; sayItLikeThis = how to pronounce it, written in ${userLang} script; meaning = what it means, in ${userLang}. Return JSON only.`;
 }
 
@@ -176,7 +187,7 @@ function checkCommand(o) {
   if (params.number) params.number = params.number.replace(/\D/g, '');
   return { intent, params, say: str(o.say, 300), needsConfirm: intent === 'delete_person' || intent === 'send' || o.needsConfirm === true };
 }
-const COMPOSE_SCHEMA = { type: 'OBJECT', properties: { youSaid: S, messageOnly: S, line: S, sayItLikeThis: S, meaningBack: S, respectNote: S, contactGuess: S }, required: ['youSaid', 'line', 'sayItLikeThis', 'meaningBack'] };
+const COMPOSE_SCHEMA = { type: 'OBJECT', properties: { youSaid: S, messageOnly: S, line: S, lineLang: S, recipient: S, sayItLikeThis: S, meaningBack: S, respectNote: S, contactGuess: S }, required: ['youSaid', 'line', 'sayItLikeThis', 'meaningBack'] };
 const TRANSLATE_SCHEMA = { type: 'OBJECT', properties: { translation: S }, required: ['translation'] };
 const LESSON_SCHEMA = {
   type: 'OBJECT',
@@ -262,7 +273,7 @@ const clientIp = (req) => String(req.headers['x-forwarded-for'] || '').split(','
 
 function checkCompose(o) {
   if (!o || typeof o !== 'object' || !str(o.line) || !str(o.youSaid)) return null;
-  return { youSaid: str(o.youSaid, 4000), messageOnly: str(o.messageOnly, 4000), line: str(o.line, 1000), sayItLikeThis: str(o.sayItLikeThis, 1000), meaningBack: str(o.meaningBack, 1000), respectNote: str(o.respectNote), contactGuess: str(o.contactGuess, 80) };
+  return { youSaid: str(o.youSaid, 4000), messageOnly: str(o.messageOnly, 4000), line: str(o.line, 1000), sayItLikeThis: str(o.sayItLikeThis, 1000), meaningBack: str(o.meaningBack, 1000), respectNote: str(o.respectNote), contactGuess: str(o.contactGuess, 80), lineLang: LANG_NAMES.includes(o.lineLang) ? o.lineLang : '', recipient: str(o.recipient, 60) };
 }
 
 function checkLesson(o) {
@@ -296,7 +307,8 @@ async function handleApi(req, res) {
     if (route === '/api/lesson') {
       const messages = (Array.isArray(b.messages) ? b.messages : []).filter((m) => typeof m === 'string' && m.trim()).slice(-20).map((m) => m.slice(0, 500));
       if (messages.length < 1) return sendJson(res, 400, { error: 'Send a few messages first.' });
-      const out = checkLesson(await callGemini(keys, lessonPrompt(str(b.lang, 30) || 'English', str(b.userLang, 30) || 'Hindi', messages), null, LESSON_SCHEMA));
+      const known = (Array.isArray(b.known) ? b.known : []).filter((k) => typeof k === 'string').slice(-80).map((k) => k.slice(0, 80));
+      const out = checkLesson(await callGemini(keys, lessonPrompt(str(b.lang, 30) || 'English', str(b.userLang, 30) || 'Hindi', messages, b.kind === 'sentences' ? 'sentences' : 'words', known), null, LESSON_SCHEMA));
       return out ? sendJson(res, 200, out) : sendJson(res, 503, { error: 'Bolo is busy right now.', code: 'busy' });
     }
     if (!text && !audio) return sendJson(res, 400, { error: 'Please say that again.' });
@@ -315,7 +327,17 @@ async function handleApi(req, res) {
     // /api/compose
     const c = b.contact || {};
     const contact = { name: str(c.name, 60), relationship: str(c.relationship, 60) || 'contact', lang: str(b.toLang, 30) || str(c.lang, 30) || 'English', respect: str(b.tone, 30) || str(c.respect, 30) || 'respectful' };
-    const out = checkCompose(await callGemini(keys, composePrompt(str(b.userLang, 30) || 'Hindi', contact, peopleIn(b).filter((p) => p.lang), text, !!audio), audio || null, COMPOSE_SCHEMA));
+    const userLang = str(b.userLang, 30) || 'Hindi';
+    let out = checkCompose(await callGemini(keys, composePrompt(userLang, contact, peopleIn(b).filter((p) => p.lang), text, !!audio), audio || null, COMPOSE_SCHEMA));
+    // Safety net: she said it's for someone else AND named their language, but the model kept the selected person's language.
+    // (She named a language next to a "speaks / reads / understands" word, e.g. "he only speaks English", "वो तेलुगु बोलती है".)
+    const said = text && /(speak|read|understand|know|bolt|बोल|पढ़|समझ|మాట్లాడ|చదువ|పేసు|பேசு|படி|بولت|پڑھ|سمجھ)/i.test(text) ? langInText(text) : '';
+    if (out && said && said !== contact.lang && out.lineLang !== said && (out.recipient || '').toLowerCase() !== contact.name.toLowerCase()) {
+      const who = out.recipient || 'them';
+      const forThem = { name: who, relationship: who, lang: said, respect: contact.respect };
+      const again = checkCompose(await callGemini(keys, composePrompt(userLang, forThem, [], text, !!audio), audio || null, COMPOSE_SCHEMA).catch(() => null));
+      if (again) out = { ...again, lineLang: said, recipient: out.recipient || again.recipient || '' };
+    }
     return out ? sendJson(res, 200, out) : sendJson(res, 503, { error: 'Bolo is busy right now.', code: 'busy' });
   } catch (e) {
     return sendJson(res, e.status || 500, { error: e.status ? e.message : 'Bolo is busy right now.', code: e.code || 'busy' });

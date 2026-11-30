@@ -56,3 +56,10 @@
 - Tested with a fake key + her real key: long new-person command (Bela, neighbour, English) ok in 3.6-7 s; after the first request, calls go straight to the working key+model (1.6 s).
 - Every card is now logged when written (status draft), updated to copied/sent. Bolo screen: "Your messages today" with status labels + Show all. People history shows status. Lessons and the 5-message counter use sent/copied messages only.
 - Storage answer for the owner: all in the browser (localStorage), per device; server stores nothing.
+
+## Feedback round (30 Nov 2026)
+- Lessons: words first (6-8 single words), then sentences once 12 words are learned in that language; known items passed so nothing repeats. Lesson cards show Words/Sentences.
+- Every written message (not just sent) counts towards the 5-message lesson trigger and the Make-a-lesson button.
+- Grammar: compose prompt now says fix every grammar/spelling/word-order mistake.
+- Recipient language: compose prompt decides who it is for first; returns lineLang + recipient; app follows it (unselects the person, switches They read, card says For sabziwala · English). Server safety net: if she named a language next to speaks/reads/बोल/పడ… and the model ignored it, rewrite once in that language. Tested: sabziwala->English, maid->Telugu (x2), Karthik stays Tamil, a message that merely mentions Hindi stays Tamil. Voice path also follows the language in the command.
+- Gemini timeout 30 s -> 15 s (deviation from v4: Google calls sometimes hang; retrying sooner is faster).
