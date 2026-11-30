@@ -99,6 +99,8 @@ select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; f
 .line { font-family: var(--display); font-size: 28px; line-height: 1.35; font-weight: 500; }
 .say { font-size: 20px; }
 .details-btn { margin-block-start: 8px; padding-inline: 0; color: var(--muted); }
+.field.flash { animation: flashField 1.6s var(--ease); border-radius: 12px; }
+@keyframes flashField { 0%, 60% { background: var(--marigold-soft); box-shadow: 0 0 0 8px var(--marigold-soft); } }
 .field { padding-block-start: 16px; margin-block-start: 16px; border-block-start: 1px solid var(--line); }
 .sample-tag { display: inline-block; background: var(--marigold-soft); color: var(--amber-ink); border-radius: 999px; padding: 2px 14px; font-weight: 600; margin-block-end: 8px; }
 

@@ -70,3 +70,7 @@
 - Splash: ivory screen + logo fade-in ~1 s, once per browser session; skipped with reduced motion.
 - Compact desktop layout (mouse or >=1000px wide): 16px base, 620px column, smaller controls and mic; phones unchanged. Removed the empty gap above the message card.
 - Language is asked only on first launch (saved in the browser), changeable any time.
+
+## After GitHub test (30 Nov 2026)
+- Hear it with no voice for the language: clearer message pointing at the "Say it like this" line in Details, which is highlighted and scrolled into view; the line is hidden when empty.
+- WhatsApp: numbers saved without country code get 91 (10 digits); a leading 0 is dropped; +91 numbers unchanged; no number opens the WhatsApp chat picker.
