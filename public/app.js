@@ -1,201 +1,173 @@
-// Bolo client: language bar, people, live transcript + live translation, recording + WAV encoder,
-// pause detection, hold-Space, voice commands, TTS, WhatsApp, practice list, PWA.
+// Bolo: you speak naturally in your language; Bolo writes the message in theirs and gets it ready for WhatsApp.
+// Plain JS, no libraries. Sections: languages + UI dictionary, state, composer (recording, live text, live translation),
+// message card + sent list, people, Learn, settings + keys, hands-free (wake word, double clap, voice commands).
 'use strict';
-const APP_NAME = 'Bolo';
 
-// ---------- Languages + UI dictionary ----------
-const LANGS = { Hindi: 'hi-IN', Telugu: 'te-IN', Urdu: 'ur-IN', Tamil: 'ta-IN', Bengali: 'bn-IN', Kannada: 'kn-IN', Malayalam: 'ml-IN', Marathi: 'mr-IN', English: 'en-IN' };
-const NATIVE = { Hindi: 'हिन्दी', Telugu: 'తెలుగు', Urdu: 'اردو', Tamil: 'தமிழ்', Bengali: 'বাংলা', Kannada: 'ಕನ್ನಡ', Malayalam: 'മലയാളം', Marathi: 'मराठी', English: 'English' };
-const MAX_SECONDS = 180, WARN_SECONDS = 165;
-// [English, Hindi, Telugu]: labels show English with the user's language underneath.
-const D = {
-  iSpeak: ['I speak', 'मैं बोलती हूँ', 'నేను మాట్లాడేది'],
-  theyRead: ['They read', 'वे पढ़ते हैं', 'వారు చదివేది'],
-  sayIt: ['Say it in your language.', 'अपनी भाषा में बोलिए।', 'మీ భాషలో చెప్పండి.'],
-  sayItSub: ['Pick a person, or just choose the languages and speak.', 'किसी को चुनिए, या बस भाषा चुनकर बोलिए।', 'ఒకరిని ఎంచుకోండి, లేదా భాష ఎంచుకుని మాట్లాడండి.'],
-  tapSpeak: ['Tap to speak', 'दबाकर बोलिए', 'నొక్కి మాట్లాడండి'],
-  listening: ['Listening… tap when you’re done', 'सुन रहे हैं… पूरा होने पर दबाइए', 'వింటున్నాం… అయిపోయాక నొక్కండి'],
-  tapSay: ['Tap and say the line', 'दबाकर लाइन बोलिए', 'నొక్కి వాక్యం చెప్పండి'],
-  working: ['Writing your message…', 'आपका संदेश लिख रहे हैं…', 'మీ సందేశం రాస్తున్నాం…'],
-  checking: ['Listening to your try…', 'आपकी कोशिश सुन रहे हैं…', 'మీ ప్రయత్నం వింటున్నాం…'],
-  youSaid: ['You said', 'आपने कहा', 'మీరు చెప్పింది'],
-  sayLike: ['Say it like this', 'ऐसे बोलिए', 'ఇలా చెప్పండి'],
-  meaning: ['What it means', 'इसका मतलब', 'దీని అర్థం'],
-  hear: ['Hear it', 'सुनिए', 'వినండి'],
-  practise: ['Practise', 'अभ्यास', 'సాధన'],
-  copy: ['Copy', 'कॉपी', 'కాపీ'],
-  copied: ['Copied. Paste it anywhere.', 'कॉपी हो गया।', 'కాపీ అయింది.'],
-  back: ['Back', 'वापस', 'వెనక్కి'],
-  sayThis: ['Say this line', 'यह लाइन बोलिए', 'ఈ వాక్యం చెప్పండి'],
-  good: ['said well', 'अच्छा', 'బాగుంది'],
-  unclear: ['unclear', 'साफ़ नहीं', 'స్పష్టంగా లేదు'],
-  missed: ['missed', 'छूटा', 'వదిలేశారు'],
-  tip: ['A small tip', 'एक सुझाव', 'ఒక సూచన'],
-  myPractice: ['Your practice', 'आपका अभ्यास', 'మీ సాధన'],
-  people: ['People', 'लोग', 'వ్యక్తులు'],
-  peopleSub: ['People you usually text, and how you speak to them.', 'जिन्हें आप अक्सर लिखती हैं।', 'మీరు తరచుగా మెసేజ్ చేసేవారు.'],
-  practiceTab: ['Practice', 'अभ्यास', 'సాధన'],
-  speakTab: ['Speak', 'बोलिए', 'మాట్లాడండి'],
-  addPerson: ['Add a person', 'व्यक्ति जोड़िए', 'వ్యక్తిని చేర్చండి'],
-  editPerson: ['Edit person', 'बदलिए', 'మార్చండి'],
-  name: ['Name', 'नाम', 'పేరు'],
-  relation: ['Relationship', 'रिश्ता', 'సంబంధం'],
-  theirLang: ['Their language', 'उनकी भाषा', 'వారి భాష'],
-  tone: ['Tone', 'लहजा', 'తీరు'],
-  phone: ['WhatsApp number, with country code (optional)', 'व्हाट्सऐप नंबर (ज़रूरी नहीं)', 'వాట్సాప్ నంబర్ (ఐచ్ఛికం)'],
-  save: ['Save', 'सेव', 'సేవ్'],
-  cancel: ['Cancel', 'रद्द', 'రద్దు'],
-  settings: ['Settings', 'सेटिंग्स', 'సెట్టింగ్స్'],
-  myLang: ['The language I speak', 'मेरी भाषा', 'నా భాష'],
-  status: ['How Bolo is running', 'स्थिति', 'స్థితి'],
-  installNote: ['Tip: in Chrome on Android, use “Add to Home screen” to open Bolo like an app.', 'Chrome में “होम स्क्रीन पर जोड़ें” से ऐप की तरह खोलें।', 'Chrome లో “హోమ్ స్క్రీన్‌కు జోడించు” తో యాప్‌లా తెరవండి.'],
-  clearData: ['Clear my data', 'मेरा डेटा मिटाइए', 'నా డేటా తొలగించండి'],
-  edit: ['Edit', 'बदलें', 'మార్చు'],
-  del: ['Delete', 'हटाएँ', 'తొలగించు'],
-  example: ['example', 'उदाहरण', 'ఉదాహరణ'],
-  emptyList: ['Nothing here yet. Practise a line, and the words that feel hard will wait for you here.', 'अभी कुछ नहीं। कोई लाइन अभ्यास कीजिए, मुश्किल शब्द यहाँ आएँगे।', 'ఇంకా ఏమీ లేదు. ఒక వాక్యం సాధన చేయండి, కష్టమైన పదాలు ఇక్కడ ఉంటాయి.'],
-  easier: ['Getting easier', 'आसान हो रहा है', 'సులభమవుతోంది'],
-  stuck: ['stuck before', 'यहाँ रुकीं', 'ఇక్కడ ఆగారు'],
-  paused: ['paused', 'रुकीं', 'ఆగారు'],
-  noVoice: ["Voice for {lang} isn't on this device — read the 'Say it like this' line", "इस फ़ोन में {lang} की आवाज़ नहीं है — 'ऐसे बोलिए' वाली लाइन पढ़िए", "ఈ ఫోన్‌లో {lang} గొంతు లేదు — 'ఇలా చెప్పండి' వాక్యం చదవండి"],
-  noHear: ["We didn't catch that. Hold the phone a little closer and try again.", 'सुनाई नहीं दिया। फ़ोन पास रखकर फिर बोलिए।', 'వినిపించలేదు. ఫోన్ దగ్గరగా పెట్టి మళ్ళీ చెప్పండి.'],
-  noMic: ['Bolo needs the microphone. Open http://localhost:3000 in Chrome and allow the mic.', 'माइक की अनुमति दीजिए (Chrome में खोलिए)।', 'మైక్ అనుమతి ఇవ్వండి (Chrome లో తెరవండి).'],
-  noMicSample: ['No microphone here, so here is a sample.', 'माइक नहीं है, इसलिए एक नमूना दिखा रहे हैं।', 'మైక్ లేదు, అందుకే ఒక నమూనా చూపిస్తున్నాం.'],
-  added: ['Saved to your practice:', 'अभ्यास में जोड़ा:', 'సాధనలో చేర్చాం:'],
-  allGood: ['Every word was clear. Well done!', 'हर शब्द साफ़ था। शाबाश!', 'ప్రతి పదం స్పష్టంగా ఉంది. శభాష్!'],
-  sampleNote: ['Sample — add a Gemini key to use your own words', 'नमूना — अपने शब्दों के लिए Gemini key जोड़िए', 'నమూనా — మీ మాటల కోసం Gemini key చేర్చండి'],
-  trNeedsKey: ['Translation needs a Gemini key — showing a sample after you stop.', 'अनुवाद के लिए Gemini key चाहिए — रुकने पर नमूना दिखेगा।', 'అనువాదానికి Gemini key కావాలి — ఆపాక నమూనా చూపిస్తాం.'],
-  noLiveText: ["Live text isn't available for {lang} in this browser. Keep speaking; you'll see the result when you stop.", 'इस ब्राउज़र में {lang} का लाइव टेक्स्ट नहीं है। बोलते रहिए, रुकने पर नतीजा दिखेगा।', 'ఈ బ్రౌజర్‌లో {lang} లైవ్ టెక్స్ట్ లేదు. మాట్లాడుతూ ఉండండి, ఆపాక ఫలితం చూస్తారు.'],
-  nearLimit: ['Almost 3 minutes. Finish your thought and tap to stop.', 'लगभग 3 मिनट हो गए। बात पूरी करके रोकिए।', 'దాదాపు 3 నిమిషాలు. మాట పూర్తి చేసి ఆపండి.'],
-  // v3: hands-free
-  thingsToSay: ['Things you can say', 'आप ये कह सकती हैं', 'మీరు ఇలా చెప్పవచ్చు'],
-  listeningFor: ['Listening for “Bolo”', '“बोलो” सुन रहे हैं', '“బోలో” కోసం వింటున్నాం'],
-  standbyPaused: ['Hands-free off', 'हैंड्स-फ़्री बंद', 'హ్యాండ్స్-ఫ్రీ ఆఫ్'],
-  awake: ['Listening…', 'सुन रहे हैं…', 'వింటున్నాం…'],
-  privacyNote: ['Hands-free listening only runs while Bolo is open. It uses your browser’s speech service (in Chrome, Google’s); Bolo stores nothing. Tap the pill at the top to pause it any time.', 'हैंड्स-फ़्री सिर्फ़ तब सुनता है जब बोलो खुला हो। कुछ भी सेव नहीं होता।', 'బోలో తెరిచి ఉన్నప్పుడే వింటుంది. ఏదీ సేవ్ చేయదు.'],
-  doneAdd: ['{name} added as {rel}, {lang}.', '{name} जोड़ दिए — {rel}, {lang}।', '{name} చేర్చాం — {rel}, {lang}.'],
-  doneDelete: ['{name} removed.', '{name} हटा दिए।', '{name}ని తొలగించాం.'],
-  doneFav: ['{name} is now a favourite.', '{name} अब पसंदीदा हैं।', '{name} ఇప్పుడు ఇష్టమైనవారు.'],
-  doneUnfav: ['{name} is no longer a favourite.', '{name} अब पसंदीदा नहीं हैं।', '{name} ఇక ఇష్టమైనవారు కాదు.'],
-  doneEdit: ['Done. {name} updated.', 'हो गया। {name} बदल दिए।', 'అయింది. {name} మార్చాం.'],
-  doneLang: ['Okay, {lang}.', 'ठीक है, {lang}।', 'సరే, {lang}.'],
-  doneCancel: ['Okay, cancelled.', 'ठीक है, रद्द किया।', 'సరే, రద్దు చేశాం.'],
-  opening: ['Opening WhatsApp.', 'व्हाट्सऐप खोल रहे हैं।', 'వాట్సాప్ తెరుస్తున్నాం.'],
-  tapGreen: ['Tap the green button to open WhatsApp.', 'व्हाट्सऐप खोलने के लिए हरा बटन दबाइए।', 'వాట్సాప్ తెరవడానికి ఆకుపచ్చ బటన్ నొక్కండి.'],
-  noPerson: ['I couldn’t find {name} in your people.', 'आपके लोगों में {name} नहीं मिले।', 'మీ వ్యక్తుల్లో {name} లేరు.'],
-  noMessage: ['There’s no message yet. Say “Hey Bolo” and tell me the message.', 'अभी कोई संदेश नहीं है। “हे बोलो” कहकर संदेश बोलिए।', 'ఇంకా సందేశం లేదు. “హే బోలో” అని సందేశం చెప్పండి.'],
-  needsKey: ['That needs a Gemini key.', 'इसके लिए Gemini key चाहिए।', 'దీనికి Gemini key కావాలి.'],
-  whoFor: ['Who is this for?', 'यह किसके लिए है?', 'ఇది ఎవరికి?'],
-  tryAgain: ['Sorry, I didn’t get that. Please say it simply.', 'माफ़ कीजिए, समझ नहीं आया। आसान शब्दों में बोलिए।', 'క్షమించండి, అర్థం కాలేదు. సులభంగా చెప్పండి.'],
-  confirmSend: ['Send this to {name}? Say yes or no.', '{name} को भेजें? हाँ या ना बोलिए।', '{name}కి పంపాలా? అవును లేదా వద్దు చెప్పండి.'],
-  confirmDelete: ['Remove {name}? Say yes or no.', '{name} को हटाएँ? हाँ या ना बोलिए।', '{name}ని తొలగించాలా? అవును లేదా వద్దు చెప్పండి.'],
-  confirmAdd: ['Add {name}, number {num}? Say yes or no.', '{name} जोड़ें, नंबर {num}? हाँ या ना बोलिए।', '{name}ని చేర్చాలా, నంబర్ {num}? అవును లేదా వద్దు చెప్పండి.'],
-  standbyOff: ['Okay, I’ll stop listening. Tap the pill at the top to wake me.', 'ठीक है, अब नहीं सुनूँगी। ऊपर बटन दबाकर जगाइए।', 'సరే, ఇక వినను. పైన బటన్ నొక్కి లేపండి.'],
-  helpSay: ['You can say: tell Karthik a message, add a person, say it again, send it, or show my practice list.', 'आप कह सकती हैं: कार्तिक को संदेश बोलो, किसी को जोड़ो, फिर से सुनाओ, भेज दो, या अभ्यास सूची दिखाओ।', 'మీరు చెప్పవచ్చు: కార్తీక్‌కి సందేశం చెప్పు, ఒకరిని చేర్చు, మళ్ళీ వినిపించు, పంపించు, లేదా సాధన జాబితా చూపించు.'],
-  micNeedsTap: ['Tap once to let Bolo use the microphone, then just say “Hey Bolo”.', 'एक बार दबाइए ताकि बोलो माइक इस्तेमाल कर सके।', 'బోలో మైక్ వాడేందుకు ఒకసారి నొక్కండి.'],
+// ---------- Languages ----------
+const LANGS = {
+  English: { code: 'en', sr: 'en-IN', native: 'English' }, Hindi: { code: 'hi', sr: 'hi-IN', native: 'हिन्दी' },
+  Bengali: { code: 'bn', sr: 'bn-IN', native: 'বাংলা' }, Telugu: { code: 'te', sr: 'te-IN', native: 'తెలుగు' },
+  Marathi: { code: 'mr', sr: 'mr-IN', native: 'मराठी' }, Tamil: { code: 'ta', sr: 'ta-IN', native: 'தமிழ்' },
+  Urdu: { code: 'ur', sr: 'ur-IN', native: 'اردو' }, Gujarati: { code: 'gu', sr: 'gu-IN', native: 'ગુજરાતી' },
+  Kannada: { code: 'kn', sr: 'kn-IN', native: 'ಕನ್ನಡ' }, Malayalam: { code: 'ml', sr: 'ml-IN', native: 'മലയാളം' },
+  Odia: { code: 'or', sr: 'or-IN', native: 'ଓଡ଼ିଆ' }, Punjabi: { code: 'pa', sr: 'pa-IN', native: 'ਪੰਜਾਬੀ' },
+  Arabic: { code: 'ar', sr: 'ar-SA', native: 'العربية' },
 };
-const HELP = [
-  ['“Hey Bolo” — or clap twice', '“हे बोलो” — या दो बार ताली', '“హే బోలో” — లేదా రెండుసార్లు చప్పట్లు'],
-  ['“Tell Karthik we’ll come on Sunday”', '“कार्तिक को बोलो हम संडे आएँगे”', '“కార్తీక్‌కి చెప్పు మేము ఆదివారం వస్తాం”'],
-  ['“Add Priya, my daughter, Hindi, casual”', '“प्रिया को जोड़ो, बेटी, हिंदी”', '“ప్రియను చేర్చు, కూతురు, హిందీ”'],
-  ['“Say it again”', '“फिर से सुनाओ”', '“మళ్ళీ వినిపించు”'],
-  ['“Send it” — then “yes”', '“भेज दो” — फिर “हाँ”', '“పంపించు” — తర్వాత “అవును”'],
-  ['“Show my practice list”', '“मेरी अभ्यास सूची दिखाओ”', '“నా సాధన జాబితా చూపించు”'],
-];
-const IDX = { Hindi: 1, Telugu: 2 };
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function T(key, vars = {}) {
-  const row = D[key] || [key], fill = (s) => s && s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
-  return { en: fill(row[0]), sub: IDX[state.userLang] ? fill(row[IDX[state.userLang]]) : '' };
-}
-function L(key, vars) { const t = T(key, vars); return esc(t.en) + (t.sub ? `<span class="sub">${esc(t.sub)}</span>` : ''); }
-const $ = (id) => document.getElementById(id);
+const RTL = new Set(['Urdu', 'Arabic']);
+const TONES = ['casual', 'respectful', 'formal'];
 
-// ---------- Storage + state ----------
+// ---------- Interface strings: English base; other languages fall back to English per string ----------
+const EN = {
+  people: 'People', learn: 'Learn', settings: 'Settings', iSpeak: 'I speak', theyRead: 'They read', swap: 'Swap languages', speak: 'Speak',
+  sayIt: 'Say it in your language.', sayItSub: 'Pick a person, or just choose the languages and speak.', tapSpeak: 'Tap to speak',
+  listening: 'Listening…', writing: 'Writing your message…', forPerson: 'For {name} · {lang}', forLang: 'In {lang}', ready: 'Ready for {name}.',
+  send: 'Send on WhatsApp', copy: 'Copy', copied: 'Copied.', details: 'Details', hideDetails: 'Hide details', sayLike: 'Say it like this',
+  meaning: 'What it means', tone: 'Tone', hear: 'Hear it', sentToday: 'Sent today', nothingSent: 'Nothing sent yet today.', sentTo: 'Sent to {name}.',
+  noVoice: "Voice for {lang} isn't on this device. Read the 'say it like this' line.",
+  noLive: "Live voice isn't available for {lang} in this browser. Keep speaking — the message comes when you stop.",
+  noHear: "Let's try that once more.", noMic: 'Bolo needs the microphone. Please allow it in your browser.',
+  busy: 'Bolo is busy, trying again…', busyFail: 'Bolo is busy right now.', retry: 'Try again', slowDown: 'Slow down a little, try in a minute.',
+  keyBad: "That key didn't work. Please check it.", needKeyTitle: 'Bolo needs a Gemini key to translate.', pasteKey: 'Paste your Gemini key',
+  save: 'Save', getKey: 'Get a free key at aistudio.google.com', keyPrivacy: "Your key stays in this browser. It's sent only to Bolo's own server and never logged.",
+  trySample: 'Or try a sample', sampleBanner: 'Sample mode: add a Gemini key in Settings to use your own voice.', addKey: 'Add key', sample: 'Sample',
+  needKeyShort: 'Add a Gemini key to translate, or try a sample.', addPerson: 'Add a person', editPerson: 'Edit person', name: 'Name',
+  relation: 'Relationship', theirLang: 'Their language', phone: 'WhatsApp number (optional)', favourite: 'Favourite', delete: 'Delete', cancel: 'Cancel',
+  noPeople: 'No one yet. Add the people you text most.', messages: 'Messages', casual: 'Casual', respectful: 'Respectful', formal: 'Formal',
+  learnSub: 'Lessons made from your own messages.', learnEmpty: 'Send a few messages. After every 5 in a language, Bolo makes a lesson from them.',
+  makeLesson: 'Make a {lang} lesson', making: 'Making your lesson…', lessonReady: 'A new lesson is ready in Learn.', listen: 'Listen', sayItStep: 'Say it',
+  recall: 'Recall', tapSay: 'Tap and say it', good: 'Well said!', almost: 'Almost — listen again.', again: "Let's try that once more.", learned: 'Learned',
+  next: 'Next', back: 'Back', of: '{a} of {b}', learnedOf: '{a} of {b} learned', toReview: '{n} to review', recallPrompt: 'How do you say this in {lang}?',
+  wakeWord: '“Hey Bolo” and double clap', bgNote: 'Hey Bolo works while this tab is open and in front. Keep Bolo open in a window beside your work.',
+  myKey: 'Use my own Gemini key', keySaved: 'Your key is saved in this browser.', serverKey: "Bolo's server has a key, so you don't need one.",
+  noKeyYet: 'No key yet.', removeKey: 'Remove key', keyOk: 'Key saved. Bolo is ready.', checking: 'Checking…', clearData: 'Clear my data', cleared: 'Cleared.',
+  about: 'About & privacy', aboutText: 'Bolo writes your message in their language. You speak naturally in yours; Bolo knows who you are talking to and gets it ready to send on WhatsApp.',
+  privacyText: 'Your words go to Google Gemini only to write the message. Live text and “Hey Bolo” use your browser’s speech service (in Chrome, Google’s). Bolo stores nothing on its server; your people and messages stay in this browser.',
+  installNote: 'Tip: in Chrome on Android, “Add to Home screen” opens Bolo like an app.', listeningFor: 'Listening for “Bolo”', handsOff: 'Hands-free off',
+  tapToEnable: 'Tap for hands-free', welcome: 'Which language do you speak?',
+  doneAdd: '{name} added: {rel}, {lang}.', doneDelete: '{name} removed.', doneFav: '{name} is now a favourite.', doneUnfav: '{name} is no longer a favourite.',
+  doneEdit: '{name} updated.', doneLang: 'Okay, {lang}.', doneCancel: 'Okay, cancelled.', opening: 'Opening WhatsApp.', tapSend: 'Tap “Send on WhatsApp” to open it.',
+  noPerson: "I couldn't find {name} in your people.", noMessage: "There's no message yet. Tell me the message first.",
+  tryAgain: "Sorry, I didn't get that. Please say it simply.", confirmSend: 'Send this to {name}? Say yes or no.', confirmDelete: 'Remove {name}? Say yes or no.',
+  confirmAdd: 'Add {name}, number {num}? Say yes or no.', confirmNew: 'Save {name} as your {rel}, {lang}? Say yes or no.',
+  wakeOff: 'Okay, “Hey Bolo” is off. Turn it on in Settings.', helpSay: 'Say “Hey Bolo”, then: tell Karthik a message, add a person, send it, say it again, or make a lesson.',
+  needsKeyVoice: 'That needs a Gemini key.',
+};
+const I18N = {
+  Hindi: { people: 'लोग', learn: 'सीखें', settings: 'सेटिंग्स', iSpeak: 'मैं बोलती हूँ', theyRead: 'वे पढ़ते हैं', swap: 'भाषाएँ बदलें', speak: 'बोलें', sayIt: 'अपनी भाषा में बोलिए।', sayItSub: 'किसी को चुनिए, या बस भाषाएँ चुनकर बोलिए।', tapSpeak: 'बोलने के लिए दबाइए', listening: 'सुन रहे हैं…', writing: 'आपका संदेश लिख रहे हैं…', forPerson: '{name} के लिए · {lang}', forLang: '{lang} में', ready: '{name} के लिए तैयार।', send: 'व्हाट्सऐप पर भेजें', copy: 'कॉपी', copied: 'कॉपी हो गया।', details: 'विवरण', hideDetails: 'विवरण छिपाएँ', sayLike: 'ऐसे बोलिए', meaning: 'इसका मतलब', tone: 'लहजा', hear: 'सुनिए', sentToday: 'आज भेजे गए', nothingSent: 'आज अभी कुछ नहीं भेजा।', sentTo: '{name} को भेजा।', noVoice: 'इस फ़ोन में {lang} की आवाज़ नहीं है। "ऐसे बोलिए" वाली लाइन पढ़िए।', noLive: 'इस ब्राउज़र में {lang} की लाइव आवाज़ नहीं है। बोलते रहिए — रुकने पर संदेश आएगा।', noHear: 'चलिए, एक बार फिर कोशिश करें।', noMic: 'बोलो को माइक चाहिए। ब्राउज़र में अनुमति दीजिए।', busy: 'बोलो व्यस्त है, फिर कोशिश कर रहे हैं…', busyFail: 'बोलो अभी व्यस्त है।', retry: 'फिर कोशिश करें', slowDown: 'थोड़ा धीरे, एक मिनट बाद कोशिश करें।', keyBad: 'यह key काम नहीं की। कृपया जाँचिए।', needKeyTitle: 'अनुवाद के लिए बोलो को Gemini key चाहिए।', pasteKey: 'अपनी Gemini key यहाँ डालें', save: 'सेव करें', getKey: 'aistudio.google.com पर मुफ़्त key लें', keyPrivacy: 'आपकी key इसी ब्राउज़र में रहती है। यह सिर्फ़ बोलो के सर्वर को जाती है और कहीं लिखी नहीं जाती।', trySample: 'या एक नमूना देखें', sampleBanner: 'नमूना मोड: अपनी आवाज़ के लिए सेटिंग्स में Gemini key जोड़ें।', addKey: 'Key जोड़ें', sample: 'नमूना', needKeyShort: 'अनुवाद के लिए Gemini key जोड़ें, या नमूना देखें।', addPerson: 'व्यक्ति जोड़ें', editPerson: 'व्यक्ति बदलें', name: 'नाम', relation: 'रिश्ता', theirLang: 'उनकी भाषा', phone: 'व्हाट्सऐप नंबर (ज़रूरी नहीं)', favourite: 'पसंदीदा', delete: 'हटाएँ', cancel: 'रद्द करें', noPeople: 'अभी कोई नहीं। जिन्हें आप सबसे ज़्यादा लिखती हैं, उन्हें जोड़िए।', messages: 'संदेश', casual: 'आम', respectful: 'आदर से', formal: 'औपचारिक', learnSub: 'आपके अपने संदेशों से बने पाठ।', learnEmpty: 'कुछ संदेश भेजिए। हर भाषा में 5 संदेशों के बाद बोलो उनसे एक पाठ बनाएगा।', makeLesson: '{lang} का पाठ बनाएँ', making: 'आपका पाठ बन रहा है…', lessonReady: 'सीखें में नया पाठ तैयार है।', listen: 'सुनें', sayItStep: 'बोलें', recall: 'याद करें', tapSay: 'दबाकर बोलिए', good: 'बहुत अच्छा!', almost: 'लगभग — फिर से सुनिए।', again: 'चलिए, एक बार फिर।', learned: 'सीख लिया', next: 'अगला', back: 'वापस', of: '{b} में से {a}', learnedOf: '{b} में से {a} सीखे', toReview: '{n} दोहराने हैं', recallPrompt: 'इसे {lang} में कैसे कहेंगे?', wakeWord: '“हे बोलो” और दो ताली', bgNote: '“हे बोलो” तभी काम करता है जब यह टैब खुला और सामने हो। बोलो को अपने काम के बगल में अलग विंडो में खुला रखें।', myKey: 'अपनी Gemini key इस्तेमाल करें', keySaved: 'आपकी key इस ब्राउज़र में सेव है।', serverKey: 'बोलो के सर्वर पर key है, आपको ज़रूरत नहीं।', noKeyYet: 'अभी कोई key नहीं।', removeKey: 'Key हटाएँ', keyOk: 'Key सेव हो गई। बोलो तैयार है।', checking: 'जाँच रहे हैं…', clearData: 'मेरा डेटा मिटाएँ', cleared: 'मिटा दिया।', about: 'जानकारी और गोपनीयता', aboutText: 'बोलो आपका संदेश उनकी भाषा में लिखता है। आप अपनी भाषा में बोलिए; बोलो जानता है आप किससे बात कर रही हैं और संदेश व्हाट्सऐप के लिए तैयार करता है।', privacyText: 'आपके शब्द सिर्फ़ संदेश लिखने के लिए Google Gemini को जाते हैं। लाइव टेक्स्ट और “हे बोलो” आपके ब्राउज़र की आवाज़ सेवा इस्तेमाल करते हैं (Chrome में Google की)। बोलो अपने सर्वर पर कुछ नहीं रखता; लोग और संदेश इसी ब्राउज़र में रहते हैं।', installNote: 'Android पर Chrome में “होम स्क्रीन पर जोड़ें” से बोलो ऐप की तरह खुलता है।', listeningFor: '“बोलो” सुन रहे हैं', handsOff: 'हैंड्स-फ़्री बंद', tapToEnable: 'हैंड्स-फ़्री के लिए दबाएँ', welcome: 'आप कौन सी भाषा बोलती हैं?', doneAdd: '{name} जोड़ दिए: {rel}, {lang}।', doneDelete: '{name} हटा दिए।', doneFav: '{name} अब पसंदीदा हैं।', doneUnfav: '{name} अब पसंदीदा नहीं हैं।', doneEdit: '{name} बदल दिए।', doneLang: 'ठीक है, {lang}।', doneCancel: 'ठीक है, रद्द किया।', opening: 'व्हाट्सऐप खोल रहे हैं।', tapSend: '“व्हाट्सऐप पर भेजें” बटन दबाइए।', noPerson: 'आपके लोगों में {name} नहीं मिले।', noMessage: 'अभी कोई संदेश नहीं है। पहले संदेश बोलिए।', tryAgain: 'माफ़ कीजिए, समझ नहीं आया। आसान शब्दों में बोलिए।', confirmSend: '{name} को भेजें? हाँ या ना बोलिए।', confirmDelete: '{name} को हटाएँ? हाँ या ना बोलिए।', confirmAdd: '{name} जोड़ें, नंबर {num}? हाँ या ना बोलिए।', confirmNew: '{name} को आपके {rel} के रूप में सेव करें, {lang}? हाँ या ना बोलिए।', wakeOff: 'ठीक है, “हे बोलो” बंद। सेटिंग्स में फिर चालू करें।', helpSay: '“हे बोलो” कहिए, फिर: कार्तिक को संदेश बोलो, किसी को जोड़ो, भेज दो, फिर से सुनाओ, या पाठ बनाओ।', needsKeyVoice: 'इसके लिए Gemini key चाहिए।' },
+  Urdu: { people: 'لوگ', learn: 'سیکھیں', settings: 'ترتیبات', iSpeak: 'میں بولتی ہوں', theyRead: 'وہ پڑھتے ہیں', swap: 'زبانیں بدلیں', speak: 'بولیں', sayIt: 'اپنی زبان میں بولیے۔', sayItSub: 'کسی کو چنیے، یا بس زبانیں چن کر بولیے۔', tapSpeak: 'بولنے کے لیے دبائیں', listening: 'سن رہے ہیں…', writing: 'آپ کا پیغام لکھ رہے ہیں…', forPerson: '{name} کے لیے · {lang}', forLang: '{lang} میں', ready: '{name} کے لیے تیار۔', send: 'واٹس ایپ پر بھیجیں', copy: 'کاپی', copied: 'کاپی ہو گیا۔', details: 'تفصیل', hideDetails: 'تفصیل چھپائیں', sayLike: 'ایسے بولیے', meaning: 'اس کا مطلب', tone: 'لہجہ', hear: 'سنیے', sentToday: 'آج بھیجے گئے', nothingSent: 'آج ابھی کچھ نہیں بھیجا۔', sentTo: '{name} کو بھیج دیا۔', noVoice: 'اس فون میں {lang} کی آواز نہیں ہے۔ "ایسے بولیے" والی لائن پڑھیے۔', noLive: 'اس براؤزر میں {lang} کی لائیو آواز نہیں ہے۔ بولتے رہیے — رکنے پر پیغام آئے گا۔', noHear: 'چلیے، ایک بار پھر کوشش کریں۔', noMic: 'بولو کو مائیک چاہیے۔ براؤزر میں اجازت دیجیے۔', busy: 'بولو مصروف ہے، دوبارہ کوشش کر رہے ہیں…', busyFail: 'بولو ابھی مصروف ہے۔', retry: 'دوبارہ کوشش کریں', slowDown: 'ذرا آہستہ، ایک منٹ بعد کوشش کریں۔', keyBad: 'یہ key کام نہیں کی۔ براہ کرم جانچیے۔', needKeyTitle: 'ترجمے کے لیے بولو کو Gemini key چاہیے۔', pasteKey: 'اپنی Gemini key یہاں ڈالیں', save: 'محفوظ کریں', getKey: 'aistudio.google.com سے مفت key لیں', keyPrivacy: 'آپ کی key اسی براؤزر میں رہتی ہے۔ یہ صرف بولو کے سرور کو جاتی ہے اور کہیں لکھی نہیں جاتی۔', trySample: 'یا ایک نمونہ دیکھیں', sampleBanner: 'نمونہ موڈ: اپنی آواز کے لیے ترتیبات میں Gemini key شامل کریں۔', addKey: 'Key شامل کریں', sample: 'نمونہ', needKeyShort: 'ترجمے کے لیے Gemini key شامل کریں، یا نمونہ دیکھیں۔', addPerson: 'کسی کو شامل کریں', editPerson: 'تبدیل کریں', name: 'نام', relation: 'رشتہ', theirLang: 'ان کی زبان', phone: 'واٹس ایپ نمبر (ضروری نہیں)', favourite: 'پسندیدہ', delete: 'ہٹائیں', cancel: 'منسوخ', noPeople: 'ابھی کوئی نہیں۔ جنہیں آپ سب سے زیادہ لکھتی ہیں، انہیں شامل کیجیے۔', messages: 'پیغامات', casual: 'عام', respectful: 'احترام سے', formal: 'رسمی', learnSub: 'آپ کے اپنے پیغامات سے بنے سبق۔', learnEmpty: 'کچھ پیغامات بھیجیے۔ ہر زبان میں 5 پیغامات کے بعد بولو ان سے ایک سبق بنائے گا۔', makeLesson: '{lang} کا سبق بنائیں', making: 'آپ کا سبق بن رہا ہے…', lessonReady: 'سیکھیں میں نیا سبق تیار ہے۔', listen: 'سنیں', sayItStep: 'بولیں', recall: 'یاد کریں', tapSay: 'دبا کر بولیے', good: 'بہت خوب!', almost: 'تقریباً — پھر سے سنیے۔', again: 'چلیے، ایک بار پھر۔', learned: 'سیکھ لیا', next: 'اگلا', back: 'واپس', of: '{b} میں سے {a}', learnedOf: '{b} میں سے {a} سیکھے', toReview: '{n} دہرانے ہیں', recallPrompt: 'اسے {lang} میں کیسے کہیں گے؟', wakeWord: '“ہے بولو” اور دو تالیاں', bgNote: '“ہے بولو” تب ہی کام کرتا ہے جب یہ ٹیب کھلا اور سامنے ہو۔ بولو کو اپنے کام کے ساتھ الگ ونڈو میں کھلا رکھیں۔', myKey: 'اپنی Gemini key استعمال کریں', keySaved: 'آپ کی key اس براؤزر میں محفوظ ہے۔', serverKey: 'بولو کے سرور پر key موجود ہے، آپ کو ضرورت نہیں۔', noKeyYet: 'ابھی کوئی key نہیں۔', removeKey: 'Key ہٹائیں', keyOk: 'Key محفوظ ہو گئی۔ بولو تیار ہے۔', checking: 'جانچ رہے ہیں…', clearData: 'میرا ڈیٹا مٹائیں', cleared: 'مٹا دیا۔', about: 'معلومات اور رازداری', aboutText: 'بولو آپ کا پیغام ان کی زبان میں لکھتا ہے۔ آپ اپنی زبان میں بولیے؛ بولو جانتا ہے آپ کس سے بات کر رہی ہیں اور پیغام واٹس ایپ کے لیے تیار کرتا ہے۔', privacyText: 'آپ کے الفاظ صرف پیغام لکھنے کے لیے Google Gemini کو جاتے ہیں۔ بولو اپنے سرور پر کچھ نہیں رکھتا؛ لوگ اور پیغامات اسی براؤزر میں رہتے ہیں۔', installNote: 'Android پر Chrome میں “ہوم اسکرین پر شامل کریں” سے بولو ایپ کی طرح کھلتا ہے۔', listeningFor: '“بولو” سن رہے ہیں', handsOff: 'ہینڈز فری بند', tapToEnable: 'ہینڈز فری کے لیے دبائیں', welcome: 'آپ کون سی زبان بولتی ہیں؟', doneAdd: '{name} شامل ہو گئے: {rel}، {lang}۔', doneDelete: '{name} ہٹا دیے۔', doneFav: '{name} اب پسندیدہ ہیں۔', doneUnfav: '{name} اب پسندیدہ نہیں ہیں۔', doneEdit: '{name} تبدیل ہو گئے۔', doneLang: 'ٹھیک ہے، {lang}۔', doneCancel: 'ٹھیک ہے، منسوخ۔', opening: 'واٹس ایپ کھول رہے ہیں۔', tapSend: '“واٹس ایپ پر بھیجیں” بٹن دبائیں۔', noPerson: 'آپ کے لوگوں میں {name} نہیں ملے۔', noMessage: 'ابھی کوئی پیغام نہیں ہے۔ پہلے پیغام بولیے۔', tryAgain: 'معاف کیجیے، سمجھ نہیں آیا۔ آسان الفاظ میں بولیے۔', confirmSend: '{name} کو بھیجیں؟ ہاں یا نہیں بولیے۔', confirmDelete: '{name} کو ہٹائیں؟ ہاں یا نہیں بولیے۔', confirmAdd: '{name} کو شامل کریں، نمبر {num}؟ ہاں یا نہیں بولیے۔', confirmNew: '{name} کو آپ کے {rel} کے طور پر محفوظ کریں، {lang}؟ ہاں یا نہیں بولیے۔', wakeOff: 'ٹھیک ہے، “ہے بولو” بند۔ ترتیبات میں دوبارہ چالو کریں۔', helpSay: '“ہے بولو” کہیے، پھر: کارتک کو پیغام بولو، کسی کو شامل کرو، بھیج دو، یا سبق بناؤ۔', needsKeyVoice: 'اس کے لیے Gemini key چاہیے۔' },
+  Telugu: { people: 'వ్యక్తులు', learn: 'నేర్చుకోండి', settings: 'సెట్టింగ్స్', iSpeak: 'నేను మాట్లాడేది', theyRead: 'వారు చదివేది', swap: 'భాషలు మార్చు', speak: 'మాట్లాడండి', sayIt: 'మీ భాషలో చెప్పండి.', sayItSub: 'ఒకరిని ఎంచుకోండి, లేదా భాషలు ఎంచుకుని మాట్లాడండి.', tapSpeak: 'మాట్లాడటానికి నొక్కండి', listening: 'వింటున్నాం…', writing: 'మీ సందేశం రాస్తున్నాం…', forPerson: '{name} కోసం · {lang}', forLang: '{lang}లో', ready: '{name} కోసం సిద్ధం.', send: 'వాట్సాప్‌లో పంపండి', copy: 'కాపీ', copied: 'కాపీ అయింది.', details: 'వివరాలు', hideDetails: 'వివరాలు దాచు', sayLike: 'ఇలా చెప్పండి', meaning: 'దీని అర్థం', tone: 'తీరు', hear: 'వినండి', sentToday: 'ఈరోజు పంపినవి', nothingSent: 'ఈరోజు ఇంకా ఏమీ పంపలేదు.', sentTo: '{name}కి పంపాం.', noVoice: 'ఈ ఫోన్‌లో {lang} గొంతు లేదు. "ఇలా చెప్పండి" వాక్యం చదవండి.', noLive: 'ఈ బ్రౌజర్‌లో {lang} లైవ్ వాయిస్ లేదు. మాట్లాడుతూ ఉండండి — ఆపాక సందేశం వస్తుంది.', noHear: 'మరోసారి ప్రయత్నిద్దాం.', noMic: 'బోలోకి మైక్ కావాలి. బ్రౌజర్‌లో అనుమతి ఇవ్వండి.', busy: 'బోలో బిజీగా ఉంది, మళ్ళీ ప్రయత్నిస్తున్నాం…', busyFail: 'బోలో ఇప్పుడు బిజీగా ఉంది.', retry: 'మళ్ళీ ప్రయత్నించండి', slowDown: 'కొంచెం నెమ్మదిగా, ఒక నిమిషం తర్వాత ప్రయత్నించండి.', keyBad: 'ఈ key పని చేయలేదు. దయచేసి చూడండి.', needKeyTitle: 'అనువదించడానికి బోలోకి Gemini key కావాలి.', pasteKey: 'మీ Gemini key ఇక్కడ పెట్టండి', save: 'సేవ్ చేయండి', getKey: 'aistudio.google.com లో ఉచిత key పొందండి', keyPrivacy: 'మీ key ఈ బ్రౌజర్‌లోనే ఉంటుంది. ఇది బోలో సర్వర్‌కి మాత్రమే వెళ్తుంది, ఎక్కడా రాయబడదు.', trySample: 'లేదా నమూనా చూడండి', sampleBanner: 'నమూనా మోడ్: మీ గొంతు కోసం సెట్టింగ్స్‌లో Gemini key చేర్చండి.', addKey: 'Key చేర్చండి', sample: 'నమూనా', needKeyShort: 'అనువాదానికి Gemini key చేర్చండి, లేదా నమూనా చూడండి.', addPerson: 'వ్యక్తిని చేర్చండి', editPerson: 'వ్యక్తిని మార్చండి', name: 'పేరు', relation: 'సంబంధం', theirLang: 'వారి భాష', phone: 'వాట్సాప్ నంబర్ (ఐచ్ఛికం)', favourite: 'ఇష్టమైనవారు', delete: 'తొలగించు', cancel: 'రద్దు', noPeople: 'ఇంకా ఎవరూ లేరు. మీరు ఎక్కువగా మెసేజ్ చేసేవారిని చేర్చండి.', messages: 'సందేశాలు', casual: 'సాధారణం', respectful: 'గౌరవంగా', formal: 'అధికారికం', learnSub: 'మీ సొంత సందేశాల నుంచి పాఠాలు.', learnEmpty: 'కొన్ని సందేశాలు పంపండి. ఒక భాషలో ప్రతి 5 సందేశాల తర్వాత బోలో పాఠం తయారు చేస్తుంది.', makeLesson: '{lang} పాఠం చేయండి', making: 'మీ పాఠం తయారవుతోంది…', lessonReady: 'నేర్చుకోండి లో కొత్త పాఠం సిద్ధం.', listen: 'వినండి', sayItStep: 'చెప్పండి', recall: 'గుర్తు చేసుకోండి', tapSay: 'నొక్కి చెప్పండి', good: 'చాలా బాగుంది!', almost: 'దాదాపు — మళ్ళీ వినండి.', again: 'మరోసారి ప్రయత్నిద్దాం.', learned: 'నేర్చుకున్నారు', next: 'తర్వాత', back: 'వెనక్కి', of: '{b}లో {a}', learnedOf: '{b}లో {a} నేర్చుకున్నారు', toReview: '{n} మళ్ళీ చూడాలి', recallPrompt: 'దీన్ని {lang}లో ఎలా చెబుతారు?', wakeWord: '“హే బోలో” మరియు రెండు చప్పట్లు', bgNote: '“హే బోలో” ఈ ట్యాబ్ తెరిచి, ముందు ఉన్నప్పుడే పనిచేస్తుంది. బోలోను మీ పని పక్కన వేరే విండోలో తెరిచి ఉంచండి.', myKey: 'నా సొంత Gemini key వాడండి', keySaved: 'మీ key ఈ బ్రౌజర్‌లో సేవ్ అయింది.', serverKey: 'బోలో సర్వర్‌లో key ఉంది, మీకు అవసరం లేదు.', noKeyYet: 'ఇంకా key లేదు.', removeKey: 'Key తీసేయండి', keyOk: 'Key సేవ్ అయింది. బోలో సిద్ధం.', checking: 'చూస్తున్నాం…', clearData: 'నా డేటా తొలగించండి', cleared: 'తొలగించాం.', about: 'గురించి & గోప్యత', aboutText: 'బోలో మీ సందేశాన్ని వారి భాషలో రాస్తుంది. మీరు మీ భాషలో మాట్లాడండి; మీరు ఎవరితో మాట్లాడుతున్నారో బోలోకి తెలుసు, వాట్సాప్‌లో పంపడానికి సిద్ధం చేస్తుంది.', privacyText: 'మీ మాటలు సందేశం రాయడానికి మాత్రమే Google Gemini కి వెళ్తాయి. బోలో తన సర్వర్‌లో ఏదీ ఉంచదు; వ్యక్తులు, సందేశాలు ఈ బ్రౌజర్‌లోనే ఉంటాయి.', installNote: 'Android Chrome లో “హోమ్ స్క్రీన్‌కు జోడించు” తో బోలో యాప్‌లా తెరుచుకుంటుంది.', listeningFor: '“బోలో” కోసం వింటున్నాం', handsOff: 'హ్యాండ్స్-ఫ్రీ ఆఫ్', tapToEnable: 'హ్యాండ్స్-ఫ్రీ కోసం నొక్కండి', welcome: 'మీరు ఏ భాష మాట్లాడతారు?', doneAdd: '{name}ని చేర్చాం: {rel}, {lang}.', doneDelete: '{name}ని తొలగించాం.', doneFav: '{name} ఇప్పుడు ఇష్టమైనవారు.', doneUnfav: '{name} ఇక ఇష్టమైనవారు కాదు.', doneEdit: '{name} మార్చాం.', doneLang: 'సరే, {lang}.', doneCancel: 'సరే, రద్దు చేశాం.', opening: 'వాట్సాప్ తెరుస్తున్నాం.', tapSend: '“వాట్సాప్‌లో పంపండి” బటన్ నొక్కండి.', noPerson: 'మీ వ్యక్తుల్లో {name} లేరు.', noMessage: 'ఇంకా సందేశం లేదు. ముందు సందేశం చెప్పండి.', tryAgain: 'క్షమించండి, అర్థం కాలేదు. సులభంగా చెప్పండి.', confirmSend: '{name}కి పంపాలా? అవును లేదా వద్దు చెప్పండి.', confirmDelete: '{name}ని తొలగించాలా? అవును లేదా వద్దు చెప్పండి.', confirmAdd: '{name}ని చేర్చాలా, నంబర్ {num}? అవును లేదా వద్దు చెప్పండి.', confirmNew: '{name}ని మీ {rel}గా సేవ్ చేయాలా, {lang}? అవును లేదా వద్దు చెప్పండి.', wakeOff: 'సరే, “హే బోలో” ఆఫ్. సెట్టింగ్స్‌లో మళ్ళీ ఆన్ చేయండి.', helpSay: '“హే బోలో” అనండి, తర్వాత: కార్తీక్‌కి సందేశం చెప్పు, ఒకరిని చేర్చు, పంపించు, లేదా పాఠం చేయి.', needsKeyVoice: 'దీనికి Gemini key కావాలి.' },
+  Tamil: { people: 'நபர்கள்', learn: 'கற்க', settings: 'அமைப்புகள்', iSpeak: 'நான் பேசுவது', theyRead: 'அவர்கள் படிப்பது', swap: 'மொழிகளை மாற்று', speak: 'பேசுங்கள்', sayIt: 'உங்கள் மொழியில் சொல்லுங்கள்.', sayItSub: 'ஒருவரைத் தேர்ந்தெடுங்கள், அல்லது மொழிகளைத் தேர்ந்து பேசுங்கள்.', tapSpeak: 'பேச அழுத்துங்கள்', listening: 'கேட்கிறோம்…', writing: 'உங்கள் செய்தியை எழுதுகிறோம்…', forPerson: '{name}க்கு · {lang}', forLang: '{lang}இல்', ready: '{name}க்கு தயார்.', send: 'வாட்ஸ்அப்பில் அனுப்பு', copy: 'நகலெடு', copied: 'நகலெடுக்கப்பட்டது.', details: 'விவரங்கள்', hideDetails: 'விவரங்களை மறை', sayLike: 'இப்படிச் சொல்லுங்கள்', meaning: 'இதன் பொருள்', tone: 'தொனி', hear: 'கேளுங்கள்', sentToday: 'இன்று அனுப்பியவை', nothingSent: 'இன்று இன்னும் எதுவும் அனுப்பவில்லை.', sentTo: '{name}க்கு அனுப்பப்பட்டது.', noVoice: 'இந்தச் சாதனத்தில் {lang} குரல் இல்லை. "இப்படிச் சொல்லுங்கள்" வரியைப் படியுங்கள்.', noLive: 'இந்த உலாவியில் {lang} நேரடி குரல் இல்லை. பேசிக்கொண்டே இருங்கள் — நிறுத்தியதும் செய்தி வரும்.', noHear: 'இன்னொரு முறை முயற்சிப்போம்.', noMic: 'போலோவுக்கு மைக் தேவை. உலாவியில் அனுமதி தாருங்கள்.', busy: 'போலோ பிஸியாக உள்ளது, மீண்டும் முயல்கிறோம்…', busyFail: 'போலோ இப்போது பிஸியாக உள்ளது.', retry: 'மீண்டும் முயலவும்', slowDown: 'கொஞ்சம் மெதுவாக, ஒரு நிமிடம் கழித்து முயலுங்கள்.', keyBad: 'இந்த key வேலை செய்யவில்லை. சரிபாருங்கள்.', needKeyTitle: 'மொழிபெயர்க்க போலோவுக்கு Gemini key தேவை.', pasteKey: 'உங்கள் Gemini key-ஐ இங்கே ஒட்டுங்கள்', save: 'சேமி', getKey: 'aistudio.google.com இல் இலவச key பெறுங்கள்', keyPrivacy: 'உங்கள் key இந்த உலாவியிலேயே இருக்கும். போலோ சர்வருக்கு மட்டுமே செல்லும், எங்கும் பதிவாகாது.', trySample: 'அல்லது மாதிரியைப் பாருங்கள்', sampleBanner: 'மாதிரி பயன்முறை: உங்கள் குரலுக்கு அமைப்புகளில் Gemini key சேர்க்கவும்.', addKey: 'Key சேர்', sample: 'மாதிரி', needKeyShort: 'மொழிபெயர்க்க Gemini key சேர்க்கவும், அல்லது மாதிரியைப் பாருங்கள்.', addPerson: 'நபரைச் சேர்', editPerson: 'நபரைத் திருத்து', name: 'பெயர்', relation: 'உறவு', theirLang: 'அவர்களின் மொழி', phone: 'வாட்ஸ்அப் எண் (விருப்பம்)', favourite: 'பிடித்தவர்', delete: 'நீக்கு', cancel: 'ரத்து', noPeople: 'இன்னும் யாரும் இல்லை. அடிக்கடி செய்தி அனுப்புபவர்களைச் சேர்க்கவும்.', messages: 'செய்திகள்', casual: 'சாதாரணம்', respectful: 'மரியாதையாக', formal: 'முறையாக', learnSub: 'உங்கள் சொந்த செய்திகளிலிருந்து பாடங்கள்.', learnEmpty: 'சில செய்திகளை அனுப்புங்கள். ஒரு மொழியில் ஒவ்வொரு 5 செய்திகளுக்கும் போலோ ஒரு பாடம் செய்யும்.', makeLesson: '{lang} பாடம் செய்', making: 'உங்கள் பாடம் தயாராகிறது…', lessonReady: 'கற்க பகுதியில் புதிய பாடம் தயார்.', listen: 'கேள்', sayItStep: 'சொல்', recall: 'நினைவுகூர்', tapSay: 'அழுத்தி சொல்லுங்கள்', good: 'அருமை!', almost: 'கிட்டத்தட்ட — மீண்டும் கேளுங்கள்.', again: 'இன்னொரு முறை முயற்சிப்போம்.', learned: 'கற்றது', next: 'அடுத்து', back: 'பின்', of: '{b}இல் {a}', learnedOf: '{b}இல் {a} கற்றது', toReview: '{n} மீண்டும் பார்க்க', recallPrompt: 'இதை {lang}இல் எப்படிச் சொல்வீர்கள்?', wakeWord: '“ஹே போலோ” மற்றும் இரண்டு கைதட்டல்', bgNote: '“ஹே போலோ” இந்தத் தாவல் திறந்து முன்னால் இருக்கும்போது மட்டுமே வேலை செய்யும். போலோவை தனி சாளரத்தில் திறந்து வையுங்கள்.', myKey: 'என் சொந்த Gemini key பயன்படுத்து', keySaved: 'உங்கள் key இந்த உலாவியில் சேமிக்கப்பட்டது.', serverKey: 'போலோ சர்வரில் key உள்ளது, உங்களுக்குத் தேவையில்லை.', noKeyYet: 'இன்னும் key இல்லை.', removeKey: 'Key நீக்கு', keyOk: 'Key சேமிக்கப்பட்டது. போலோ தயார்.', checking: 'சரிபார்க்கிறோம்…', clearData: 'என் தரவை அழி', cleared: 'அழிக்கப்பட்டது.', about: 'பற்றி & தனியுரிமை', aboutText: 'போலோ உங்கள் செய்தியை அவர்களின் மொழியில் எழுதுகிறது. நீங்கள் உங்கள் மொழியில் பேசுங்கள்; யாரிடம் பேசுகிறீர்கள் என்று போலோவுக்குத் தெரியும், வாட்ஸ்அப்பில் அனுப்பத் தயார் செய்யும்.', privacyText: 'உங்கள் வார்த்தைகள் செய்தி எழுத மட்டுமே Google Gemini க்குச் செல்லும். போலோ தன் சர்வரில் எதையும் வைப்பதில்லை; நபர்களும் செய்திகளும் இந்த உலாவியிலேயே இருக்கும்.', installNote: 'Android Chrome இல் “முகப்புத் திரையில் சேர்” மூலம் போலோ செயலி போல திறக்கும்.', listeningFor: '“போலோ” கேட்கிறோம்', handsOff: 'கைகளில்லா முறை நிறுத்தம்', tapToEnable: 'கைகளில்லா முறைக்கு அழுத்தவும்', welcome: 'நீங்கள் எந்த மொழி பேசுகிறீர்கள்?', doneAdd: '{name} சேர்க்கப்பட்டார்: {rel}, {lang}.', doneDelete: '{name} நீக்கப்பட்டார்.', doneFav: '{name} இப்போது பிடித்தவர்.', doneUnfav: '{name} இனி பிடித்தவர் இல்லை.', doneEdit: '{name} மாற்றப்பட்டது.', doneLang: 'சரி, {lang}.', doneCancel: 'சரி, ரத்து செய்யப்பட்டது.', opening: 'வாட்ஸ்அப் திறக்கிறோம்.', tapSend: '“வாட்ஸ்அப்பில் அனுப்பு” பொத்தானை அழுத்துங்கள்.', noPerson: 'உங்கள் நபர்களில் {name} இல்லை.', noMessage: 'இன்னும் செய்தி இல்லை. முதலில் செய்தியைச் சொல்லுங்கள்.', tryAgain: 'மன்னிக்கவும், புரியவில்லை. எளிமையாகச் சொல்லுங்கள்.', confirmSend: '{name}க்கு அனுப்பவா? ஆம் அல்லது இல்லை சொல்லுங்கள்.', confirmDelete: '{name}ஐ நீக்கவா? ஆம் அல்லது இல்லை சொல்லுங்கள்.', confirmAdd: '{name}ஐச் சேர்க்கவா, எண் {num}? ஆம் அல்லது இல்லை சொல்லுங்கள்.', confirmNew: '{name}ஐ உங்கள் {rel} ஆகச் சேமிக்கவா, {lang}? ஆம் அல்லது இல்லை சொல்லுங்கள்.', wakeOff: 'சரி, “ஹே போலோ” நிறுத்தப்பட்டது. அமைப்புகளில் மீண்டும் இயக்கலாம்.', helpSay: '“ஹே போலோ” சொல்லுங்கள், பிறகு: கார்த்திக்கிடம் செய்தி சொல், நபரைச் சேர், அனுப்பு, அல்லது பாடம் செய்.', needsKeyVoice: 'இதற்கு Gemini key தேவை.' },
+  Bengali: { people: 'মানুষ', learn: 'শিখুন', settings: 'সেটিংস', iSpeak: 'আমি বলি', theyRead: 'তাঁরা পড়েন', sayIt: 'আপনার ভাষায় বলুন।', sayItSub: 'কাউকে বেছে নিন, বা শুধু ভাষা বেছে বলুন।', tapSpeak: 'বলতে চাপুন', listening: 'শুনছি…', writing: 'আপনার বার্তা লিখছি…', forPerson: '{name}-এর জন্য · {lang}', forLang: '{lang}-এ', send: 'হোয়াটসঅ্যাপে পাঠান', copy: 'কপি', copied: 'কপি হয়েছে।', details: 'বিস্তারিত', hideDetails: 'বিস্তারিত লুকান', sayLike: 'এভাবে বলুন', meaning: 'এর মানে', tone: 'সুর', hear: 'শুনুন', sentToday: 'আজ পাঠানো', retry: 'আবার চেষ্টা করুন', busy: 'বোলো ব্যস্ত, আবার চেষ্টা করছি…', needKeyTitle: 'অনুবাদের জন্য বোলোর একটি Gemini key দরকার।', pasteKey: 'আপনার Gemini key এখানে দিন', save: 'সেভ করুন', trySample: 'অথবা একটি নমুনা দেখুন', sampleBanner: 'নমুনা মোড: নিজের কণ্ঠের জন্য সেটিংসে Gemini key যোগ করুন।', addKey: 'Key যোগ করুন', sample: 'নমুনা', addPerson: 'কাউকে যোগ করুন', name: 'নাম', relation: 'সম্পর্ক', theirLang: 'তাঁদের ভাষা', favourite: 'প্রিয়', delete: 'মুছুন', cancel: 'বাতিল', listen: 'শুনুন', sayItStep: 'বলুন', recall: 'মনে করুন', good: 'খুব ভালো!', almost: 'প্রায় — আবার শুনুন।', next: 'পরের', back: 'ফিরে যান', welcome: 'আপনি কোন ভাষায় কথা বলেন?', listeningFor: '“বোলো” শুনছি', clearData: 'আমার ডেটা মুছুন', learnSub: 'আপনার নিজের বার্তা থেকে পাঠ।', noPeople: 'এখনও কেউ নেই। যাদের বেশি লেখেন, তাদের যোগ করুন।' },
+  Marathi: { people: 'लोक', learn: 'शिका', settings: 'सेटिंग्ज', iSpeak: 'मी बोलते', theyRead: 'ते वाचतात', sayIt: 'तुमच्या भाषेत बोला.', sayItSub: 'कोणाला तरी निवडा, किंवा फक्त भाषा निवडून बोला.', tapSpeak: 'बोलण्यासाठी दाबा', listening: 'ऐकत आहोत…', writing: 'तुमचा संदेश लिहित आहोत…', forPerson: '{name} साठी · {lang}', forLang: '{lang} मध्ये', send: 'व्हॉट्सअॅपवर पाठवा', copy: 'कॉपी', copied: 'कॉपी झाले.', details: 'तपशील', hideDetails: 'तपशील लपवा', sayLike: 'असे बोला', meaning: 'याचा अर्थ', tone: 'सूर', hear: 'ऐका', sentToday: 'आज पाठवलेले', retry: 'पुन्हा प्रयत्न करा', busy: 'बोलो व्यस्त आहे, पुन्हा प्रयत्न करत आहोत…', needKeyTitle: 'भाषांतरासाठी बोलोला Gemini key हवी.', pasteKey: 'तुमची Gemini key इथे टाका', save: 'सेव्ह करा', trySample: 'किंवा नमुना पाहा', sampleBanner: 'नमुना मोड: स्वतःच्या आवाजासाठी सेटिंग्जमध्ये Gemini key जोडा.', addKey: 'Key जोडा', sample: 'नमुना', addPerson: 'व्यक्ती जोडा', name: 'नाव', relation: 'नाते', theirLang: 'त्यांची भाषा', favourite: 'आवडते', delete: 'काढा', cancel: 'रद्द', listen: 'ऐका', sayItStep: 'बोला', recall: 'आठवा', good: 'छान!', almost: 'जवळजवळ — पुन्हा ऐका.', next: 'पुढे', back: 'मागे', welcome: 'तुम्ही कोणती भाषा बोलता?', listeningFor: '“बोलो” ऐकत आहोत', clearData: 'माझा डेटा पुसा', learnSub: 'तुमच्या स्वतःच्या संदेशांमधून धडे.', noPeople: 'अजून कोणी नाही. ज्यांना तुम्ही जास्त लिहिता, त्यांना जोडा.' },
+  Kannada: { people: 'ಜನರು', learn: 'ಕಲಿಯಿರಿ', settings: 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು', iSpeak: 'ನಾನು ಮಾತನಾಡುವುದು', theyRead: 'ಅವರು ಓದುವುದು', sayIt: 'ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಹೇಳಿ.', sayItSub: 'ಒಬ್ಬರನ್ನು ಆರಿಸಿ, ಅಥವಾ ಭಾಷೆಗಳನ್ನು ಆರಿಸಿ ಮಾತನಾಡಿ.', tapSpeak: 'ಮಾತನಾಡಲು ಒತ್ತಿ', listening: 'ಕೇಳುತ್ತಿದ್ದೇವೆ…', writing: 'ನಿಮ್ಮ ಸಂದೇಶ ಬರೆಯುತ್ತಿದ್ದೇವೆ…', forPerson: '{name} ಅವರಿಗೆ · {lang}', forLang: '{lang}ನಲ್ಲಿ', send: 'ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ', copy: 'ನಕಲಿಸಿ', copied: 'ನಕಲಿಸಲಾಗಿದೆ.', details: 'ವಿವರಗಳು', hideDetails: 'ವಿವರ ಮರೆಮಾಡಿ', sayLike: 'ಹೀಗೆ ಹೇಳಿ', meaning: 'ಇದರ ಅರ್ಥ', tone: 'ಧಾಟಿ', hear: 'ಕೇಳಿ', sentToday: 'ಇಂದು ಕಳುಹಿಸಿದವು', retry: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ', busy: 'ಬೋಲೋ ಬ್ಯುಸಿ ಇದೆ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸುತ್ತಿದ್ದೇವೆ…', needKeyTitle: 'ಅನುವಾದಿಸಲು ಬೋಲೋಗೆ Gemini key ಬೇಕು.', pasteKey: 'ನಿಮ್ಮ Gemini key ಇಲ್ಲಿ ಹಾಕಿ', save: 'ಉಳಿಸಿ', trySample: 'ಅಥವಾ ಮಾದರಿ ನೋಡಿ', sampleBanner: 'ಮಾದರಿ ಮೋಡ್: ನಿಮ್ಮ ಧ್ವನಿಗಾಗಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ Gemini key ಸೇರಿಸಿ.', addKey: 'Key ಸೇರಿಸಿ', sample: 'ಮಾದರಿ', addPerson: 'ವ್ಯಕ್ತಿಯನ್ನು ಸೇರಿಸಿ', name: 'ಹೆಸರು', relation: 'ಸಂಬಂಧ', theirLang: 'ಅವರ ಭಾಷೆ', favourite: 'ಮೆಚ್ಚಿನವರು', delete: 'ಅಳಿಸಿ', cancel: 'ರದ್ದು', listen: 'ಕೇಳಿ', sayItStep: 'ಹೇಳಿ', recall: 'ನೆನಪಿಸಿ', good: 'ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ!', almost: 'ಬಹುತೇಕ — ಮತ್ತೆ ಕೇಳಿ.', next: 'ಮುಂದೆ', back: 'ಹಿಂದೆ', welcome: 'ನೀವು ಯಾವ ಭಾಷೆ ಮಾತನಾಡುತ್ತೀರಿ?', listeningFor: '“ಬೋಲೋ” ಕೇಳುತ್ತಿದ್ದೇವೆ', clearData: 'ನನ್ನ ಡೇಟಾ ಅಳಿಸಿ', learnSub: 'ನಿಮ್ಮ ಸ್ವಂತ ಸಂದೇಶಗಳಿಂದ ಪಾಠಗಳು.', noPeople: 'ಇನ್ನೂ ಯಾರೂ ಇಲ್ಲ. ನೀವು ಹೆಚ್ಚು ಸಂದೇಶ ಕಳುಹಿಸುವವರನ್ನು ಸೇರಿಸಿ.' },
+  Malayalam: { people: 'ആളുകൾ', learn: 'പഠിക്കാം', settings: 'ക്രമീകരണങ്ങൾ', iSpeak: 'ഞാൻ സംസാരിക്കുന്നത്', theyRead: 'അവർ വായിക്കുന്നത്', sayIt: 'നിങ്ങളുടെ ഭാഷയിൽ പറയൂ.', sayItSub: 'ഒരാളെ തിരഞ്ഞെടുക്കൂ, അല്ലെങ്കിൽ ഭാഷകൾ തിരഞ്ഞെടുത്ത് സംസാരിക്കൂ.', tapSpeak: 'സംസാരിക്കാൻ അമർത്തൂ', listening: 'കേൾക്കുന്നു…', writing: 'നിങ്ങളുടെ സന്ദേശം എഴുതുന്നു…', forPerson: '{name}ക്ക് · {lang}', forLang: '{lang}ൽ', send: 'വാട്ട്‌സ്ആപ്പിൽ അയയ്ക്കൂ', copy: 'പകർത്തൂ', copied: 'പകർത്തി.', details: 'വിശദാംശങ്ങൾ', hideDetails: 'വിശദാംശങ്ങൾ മറയ്ക്കൂ', sayLike: 'ഇങ്ങനെ പറയൂ', meaning: 'ഇതിന്റെ അർത്ഥം', tone: 'ശൈലി', hear: 'കേൾക്കൂ', sentToday: 'ഇന്ന് അയച്ചവ', retry: 'വീണ്ടും ശ്രമിക്കൂ', busy: 'ബോലോ തിരക്കിലാണ്, വീണ്ടും ശ്രമിക്കുന്നു…', needKeyTitle: 'വിവർത്തനത്തിന് ബോലോയ്ക്ക് Gemini key വേണം.', pasteKey: 'നിങ്ങളുടെ Gemini key ഇവിടെ ചേർക്കൂ', save: 'സേവ് ചെയ്യൂ', trySample: 'അല്ലെങ്കിൽ ഒരു മാതൃക കാണൂ', sampleBanner: 'മാതൃക മോഡ്: സ്വന്തം ശബ്ദത്തിന് ക്രമീകരണങ്ങളിൽ Gemini key ചേർക്കൂ.', addKey: 'Key ചേർക്കൂ', sample: 'മാതൃക', addPerson: 'ആളെ ചേർക്കൂ', name: 'പേര്', relation: 'ബന്ധം', theirLang: 'അവരുടെ ഭാഷ', favourite: 'പ്രിയപ്പെട്ടവർ', delete: 'നീക്കം ചെയ്യൂ', cancel: 'റദ്ദാക്കൂ', listen: 'കേൾക്കൂ', sayItStep: 'പറയൂ', recall: 'ഓർക്കൂ', good: 'വളരെ നല്ലത്!', almost: 'ഏകദേശം — വീണ്ടും കേൾക്കൂ.', next: 'അടുത്തത്', back: 'തിരികെ', welcome: 'നിങ്ങൾ ഏത് ഭാഷ സംസാരിക്കുന്നു?', listeningFor: '“ബോലോ” കേൾക്കുന്നു', clearData: 'എന്റെ ഡാറ്റ മായ്ക്കൂ', learnSub: 'നിങ്ങളുടെ സ്വന്തം സന്ദേശങ്ങളിൽ നിന്നുള്ള പാഠങ്ങൾ.', noPeople: 'ഇതുവരെ ആരുമില്ല. കൂടുതൽ സന്ദേശം അയയ്ക്കുന്നവരെ ചേർക്കൂ.' },
+  Gujarati: { people: 'લોકો', learn: 'શીખો', settings: 'સેટિંગ્સ', iSpeak: 'હું બોલું છું', theyRead: 'તેઓ વાંચે છે', sayIt: 'તમારી ભાષામાં બોલો.', sayItSub: 'કોઈને પસંદ કરો, અથવા ફક્ત ભાષાઓ પસંદ કરીને બોલો.', tapSpeak: 'બોલવા માટે દબાવો', listening: 'સાંભળી રહ્યા છીએ…', writing: 'તમારો સંદેશ લખી રહ્યા છીએ…', forPerson: '{name} માટે · {lang}', forLang: '{lang}માં', send: 'વોટ્સએપ પર મોકલો', copy: 'કૉપિ', copied: 'કૉપિ થઈ ગયું.', details: 'વિગતો', hideDetails: 'વિગતો છુપાવો', sayLike: 'આ રીતે બોલો', meaning: 'તેનો અર્થ', tone: 'લહેકો', hear: 'સાંભળો', sentToday: 'આજે મોકલેલા', retry: 'ફરી પ્રયાસ કરો', busy: 'બોલો વ્યસ્ત છે, ફરી પ્રયાસ કરી રહ્યા છીએ…', needKeyTitle: 'અનુવાદ માટે બોલોને Gemini key જોઈએ.', pasteKey: 'તમારી Gemini key અહીં મૂકો', save: 'સેવ કરો', trySample: 'અથવા નમૂનો જુઓ', sampleBanner: 'નમૂના મોડ: તમારા અવાજ માટે સેટિંગ્સમાં Gemini key ઉમેરો.', addKey: 'Key ઉમેરો', sample: 'નમૂનો', addPerson: 'વ્યક્તિ ઉમેરો', name: 'નામ', relation: 'સંબંધ', theirLang: 'તેમની ભાષા', favourite: 'મનપસંદ', delete: 'કાઢી નાખો', cancel: 'રદ કરો', listen: 'સાંભળો', sayItStep: 'બોલો', recall: 'યાદ કરો', good: 'ખૂબ સરસ!', almost: 'લગભગ — ફરી સાંભળો.', next: 'આગળ', back: 'પાછા', welcome: 'તમે કઈ ભાષા બોલો છો?', listeningFor: '“બોલો” સાંભળી રહ્યા છીએ', clearData: 'મારો ડેટા કાઢી નાખો', learnSub: 'તમારા પોતાના સંદેશાઓમાંથી પાઠ.', noPeople: 'હજુ કોઈ નથી. જેમને તમે વધુ લખો છો તેમને ઉમેરો.' },
+  Arabic: { people: 'الأشخاص', learn: 'تعلّم', settings: 'الإعدادات', iSpeak: 'أنا أتكلم', theyRead: 'هم يقرؤون', sayIt: 'قُلها بلغتك.', sayItSub: 'اختر شخصًا، أو اختر اللغتين وتكلّم.', tapSpeak: 'اضغط للتحدث', listening: 'نستمع…', writing: 'نكتب رسالتك…', forPerson: 'إلى {name} · {lang}', forLang: 'باللغة {lang}', send: 'أرسل عبر واتساب', copy: 'نسخ', copied: 'تم النسخ.', details: 'التفاصيل', hideDetails: 'إخفاء التفاصيل', sayLike: 'قُلها هكذا', meaning: 'المعنى', tone: 'النبرة', hear: 'استمع', sentToday: 'أُرسلت اليوم', retry: 'حاول مرة أخرى', busy: 'بولو مشغول، نحاول مرة أخرى…', needKeyTitle: 'يحتاج بولو إلى مفتاح Gemini للترجمة.', pasteKey: 'الصق مفتاح Gemini الخاص بك', save: 'حفظ', trySample: 'أو جرّب نموذجًا', sampleBanner: 'وضع النموذج: أضف مفتاح Gemini في الإعدادات لاستخدام صوتك.', addKey: 'أضف مفتاحًا', sample: 'نموذج', addPerson: 'أضف شخصًا', name: 'الاسم', relation: 'صلة القرابة', theirLang: 'لغتهم', favourite: 'مفضّل', delete: 'حذف', cancel: 'إلغاء', listen: 'استمع', sayItStep: 'قُلها', recall: 'تذكّر', good: 'أحسنت!', almost: 'قريب جدًا — استمع مرة أخرى.', next: 'التالي', back: 'رجوع', welcome: 'ما اللغة التي تتكلمها؟', listeningFor: 'نستمع لكلمة “بولو”', clearData: 'امسح بياناتي', learnSub: 'دروس من رسائلك أنت.', noPeople: 'لا أحد بعد. أضف الأشخاص الذين تراسلهم أكثر.' },
+};
+function t(key, vars = {}) {
+  const s = (I18N[state.userLang] && I18N[state.userLang][key]) || EN[key] || key;
+  return s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+}
+// For spoken replies: her language if we have that string, else English (so the right voice reads it).
+const tl = (key, vars) => ({ text: t(key, vars), lang: I18N[state.userLang] && I18N[state.userLang][key] ? state.userLang : 'English' });
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = (id) => document.getElementById(id);
+const code = (lang) => (LANGS[lang] || LANGS.English).code;
+
+// ---------- State ----------
 const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('bolo.' + k)); return v ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('bolo.' + k, JSON.stringify(v)); } catch { /* storage blocked: keep in memory */ } },
 };
-const SEED = []; // no placeholder people: she adds her own (by voice or tap)
+const clone = (o) => JSON.parse(JSON.stringify(o));
 const state = {
-  userLang: store.get('userLang', null), toLang: store.get('toLang', 'English'), tone: store.get('tone', 'respectful'),
-  people: store.get('people', null) || SEED.map((p) => ({ ...p })), practice: store.get('practice', {}), selected: store.get('selected', null),
-  keySet: false, model: '', current: null, target: null, screen: 'speak',
+  userLang: store.get('userLang', null), toLang: store.get('toLang', 'English'),
+  real: { people: store.get('people', []), sent: store.get('sent', []), lessons: store.get('lessons', {}), counters: store.get('counters', {}) },
+  sample: store.get('sampleMode', false), sampleData: null, userKey: store.get('geminiKey', ''), serverKey: false, statusLoaded: false,
+  selected: null, current: null, screen: 'bolo', lesson: null, pending: null, retryFn: null,
 };
 if (state.userLang && !LANGS[state.userLang]) state.userLang = null;
-function save() { ['userLang', 'toLang', 'tone', 'people', 'practice', 'selected'].forEach((k) => store.set(k, state[k])); }
-const personById = (id) => state.people.find((p) => p.id === id);
+if (!LANGS[state.toLang]) state.toLang = 'English';
+state.real.people.forEach((p) => { if (!TONES.includes(p.respect)) p.respect = 'respectful'; });
+function sampleSeed() { const s = clone(SAMPLES); return { people: s.people, sent: s.sent, lessons: s.lessons, counters: {} }; }
+if (state.sample) state.sampleData = sampleSeed();
+const data = () => (state.sample ? state.sampleData : state.real);
+function save() {
+  store.set('userLang', state.userLang); store.set('toLang', state.toLang); store.set('sampleMode', state.sample);
+  ['people', 'sent', 'lessons', 'counters'].forEach((k) => store.set(k, state.real[k]));
+}
+const hasKey = () => state.serverKey || !!state.userKey;
+const needKey = () => state.statusLoaded && !hasKey() && !state.sample;
+const personById = (id) => data().people.find((p) => p.id === id);
 const selectedPerson = () => personById(state.selected) || null;
+const tone = () => (selectedPerson() ? selectedPerson().respect : 'respectful');
+const sortedPeople = () => [...data().people].sort((a, b) => (b.favourite ? 1 : 0) - (a.favourite ? 1 : 0) || (b.lastUsed || 0) - (a.lastUsed || 0));
+const simple = (s) => String(s || '').toLowerCase().replace(/^(ms|mr|mrs|dr|miss)\.?\s+/, '').replace(/[^\p{L}\p{N} ]/gu, '').trim();
+function matchPerson(name) {
+  const g = simple(name); if (g.length < 2) return null;
+  return data().people.find((p) => simple(p.name) === g) || data().people.find((p) => { const n = simple(p.name); return n.length > 2 && (n.includes(g) || g.includes(n)); }) || null;
+}
 function selectPerson(p) {
   state.selected = p ? p.id : null;
-  if (p) { state.toLang = p.lang; state.tone = p.respect; }
+  if (p) state.toLang = p.lang;
   save(); renderLangbar(); renderChips();
 }
 
-// ---------- Screens ----------
+// ---------- Screens + labels ----------
 function show(name) {
   if (Rec.active) { Rec.cancel(); Mic.voice = false; Standby.release(); }
   state.screen = name;
   document.querySelectorAll('.screen').forEach((s) => { s.hidden = s.id !== 'screen-' + name; });
-  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.go === name || (name === 'practise' && b.dataset.go === 'practice')));
-  ({ speak: renderSpeak, people: renderPeople, practice: renderList, settings: renderSettings, practise: renderPractise })[name]?.();
+  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.go === name || (name === 'lesson' && b.dataset.go === 'learn')));
+  ({ bolo: renderBolo, people: renderPeople, learn: renderLearn, lesson: renderLesson, settings: renderSettings })[name]?.();
   window.scrollTo(0, 0);
 }
-function renderLabels() {
-  $('appName').textContent = APP_NAME;
-  document.querySelectorAll('[data-t]').forEach((el) => { el.innerHTML = L(el.dataset.t); });
-  $('micLabel').innerHTML = idleMicLabel();
-  renderHelp(); renderStandby();
-}
 const isDesktop = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
-function idleMicLabel() { return esc(T('tapSpeak').en) + (isDesktop() ? ' · or hold <kbd>Space</kbd>' : '') + (T('tapSpeak').sub ? `<span class="sub">${esc(T('tapSpeak').sub)}</span>` : ''); }
-function setMsg(el, html, ok = false) { el.hidden = !html; el.innerHTML = html || ''; el.classList.toggle('ok', ok); }
+function applyLang() {
+  const l = state.userLang || 'English';
+  document.documentElement.lang = code(l);
+  document.documentElement.dir = RTL.has(l) ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('[data-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.aria)));
+  $('micLabel').innerHTML = esc(t('tapSpeak')) + (isDesktop() ? ' · <kbd>Space</kbd>' : '');
+  $('pTone').innerHTML = TONES.map((x) => `<option value="${x}">${esc(t(x))}</option>`).join('');
+  renderStandby();
+}
+function setMsg(el, text, ok = false) { el.hidden = !text; el.textContent = text || ''; el.classList.toggle('ok', ok); }
 const langOptions = (sel) => Object.keys(LANGS).map((l) => `<option value="${l}" ${l === sel ? 'selected' : ''}>${l}</option>`).join('');
-const AV_COLORS = ['#F3E1C7', '#DCE8E6', '#EBDCE2', '#E0E4EF', '#E9E3D0', '#E4DDF0'];
-const avatar = (name) => { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `<span class="avatar" style="background:${AV_COLORS[h % AV_COLORS.length]}">${esc((name.replace(/^(ms|mr|mrs|dr)\.?\s+/i, '')[0] || '?').toUpperCase())}</span>`; };
-
+const AV = ['#F3E1C7', '#DCE8E6', '#EBDCE2', '#E0E4EF', '#E9E3D0', '#E4DDF0'];
+const avatar = (name) => { let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `<span class="avatar" style="background:${AV[h % AV.length]}">${esc((name.replace(/^(ms|mr|mrs|dr|miss)\.?\s+/i, '')[0] || '?').toUpperCase())}</span>`; };
+const star = '<svg class="star" aria-hidden="true"><use href="#i-star"/></svg>';
 function renderLangbar() { $('fromLang').innerHTML = langOptions(state.userLang); $('toLang').innerHTML = langOptions(state.toLang); }
-const sortedPeople = () => [...state.people].sort((a, b) => (b.favourite ? 1 : 0) - (a.favourite ? 1 : 0)); // favourites first
 function renderChips() {
-  $('chips').innerHTML = sortedPeople().map((p) => `<button class="chip ${p.id === state.selected ? 'on' : ''}" data-chip="${esc(p.id)}">${avatar(p.name)}${esc(p.name)}${p.favourite ? '<span class="star" aria-label="favourite">★</span>' : ''}</button>`).join('') +
-    `<button class="chip add" data-add>+ Add</button>`;
+  $('chips').innerHTML = sortedPeople().map((p) => `<button class="chip ${p.id === state.selected ? 'on' : ''}" data-chip="${esc(p.id)}" aria-pressed="${p.id === state.selected}">${avatar(p.name)}${esc(p.name)}${p.favourite ? star : ''}</button>`).join('') +
+    `<button class="chip add" data-add aria-label="${esc(t('addPerson'))}">+</button>`;
 }
-function renderSpeak() {
-  renderLangbar(); renderChips();
-  const showingResult = !!state.current && !$('result').hidden;
-  $('idle').hidden = showingResult || !$('live').hidden;
-  $('micLabel').innerHTML = idleMicLabel(); $('mic').disabled = false; $('mic').classList.remove('rec');
-}
-function resetStage() {
-  if (!(Mic.voice && state.current)) $('result').hidden = true; // a voice command like "send it" keeps the card in view
-  $('idle').hidden = true; $('live').hidden = false; $('live').textContent = '…';
-  $('liveTr').hidden = true; $('liveTr').textContent = ''; $('pausesLive').innerHTML = ''; Live.reset();
-  const note = !SR ? L('noLiveText', { lang: state.userLang }) : !state.keySet ? L('trNeedsKey') : '';
-  setMsg($('liveNote'), note); $('liveNote').classList.remove('ok');
+function renderBolo() {
+  renderLangbar(); renderChips(); renderSent();
+  $('keyCard').hidden = !needKey();
+  $('sampleBanner').hidden = !state.sample;
+  const showing = !!state.current && !$('result').hidden;
+  $('idle').hidden = showing || !$('live').hidden;
+  $('mic').disabled = false; $('mic').classList.remove('rec');
 }
 
-// ---------- Pause detection (on device) ----------
-// RMS per 50 ms frame; a pause = energy below threshold for >= 1.2 s after speech has started.
-function PauseDetector(rate) {
-  const frameLen = Math.round(rate * 0.05), MIN_SILENT = 24;
+// ---------- Silence detection (to stop by itself after she finishes, hands-free) ----------
+function SilenceDetector(rate) {
+  const frameLen = Math.round(rate * 0.05);
   let sum = 0, n = 0, frame = 0, noise = 0, floor = 0, spoke = false, silent = 0;
-  const pauses = [];
   function onFrame(rms) {
     if (frame < 6) { noise += rms; if (frame === 5) floor = noise / 6; }
-    const thr = Math.max(0.012, floor * 3);
-    if (rms > thr && frame >= 6) {
-      if (spoke && silent >= MIN_SILENT) pauses.push({ start: +((frame - silent) * 0.05).toFixed(2), end: +(frame * 0.05).toFixed(2), seconds: +(silent * 0.05).toFixed(1) });
-      spoke = true; silent = 0;
-    } else if (spoke) silent++;
+    if (rms > Math.max(0.012, floor * 3) && frame >= 6) { spoke = true; silent = 0; } else if (spoke) silent++;
     frame++;
   }
   return {
-    pauses, get spoke() { return spoke; }, get silentSec() { return silent * 0.05; },
+    get spoke() { return spoke; }, get silentSec() { return silent * 0.05; },
     push(buf) { for (let i = 0; i < buf.length; i++) { sum += buf[i] * buf[i]; if (++n === frameLen) { onFrame(Math.sqrt(sum / n)); sum = 0; n = 0; } } },
   };
 }
 
-// ---------- WAV encoder (16 kHz mono PCM) ----------
+// ---------- WAV encoder (16 kHz mono PCM), used only when there is no usable transcript ----------
 function downsample(buf, rate, to = 16000) {
   if (rate === to) return buf;
   const ratio = rate / to, len = Math.floor(buf.length / ratio), out = new Float32Array(len);
@@ -217,23 +189,22 @@ function encodeWav(f32, rate = 16000) {
 }
 function toBase64(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
 
-// ---------- Recorder: mic + level + live transcript + pauses ----------
+// ---------- Recorder: mic + voice-level ring + live transcript (auto-restarted) ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const MAX_SECONDS = 180;
 const join = (a, b) => (a + ' ' + b).trim();
-const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const Rec = {
   active: false, s: null,
   async start(lang, ui) {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1);
-    const s = this.s = { stream, ctx, src, proc, ui, chunks: [], det: PauseDetector(ctx.sampleRate), t0: performance.now(), words: [], wordTimes: [], base: '', rec: null, shown: 0, warned: false };
+    const s = this.s = { stream, ctx, src, proc, ui, chunks: [], det: SilenceDetector(ctx.sampleRate), t0: performance.now(), base: '', words: '', rec: null };
     proc.onaudioprocess = (e) => {
       const d = new Float32Array(e.inputBuffer.getChannelData(0)); s.chunks.push(d); s.det.push(d);
       let sq = 0; for (let i = 0; i < d.length; i += 4) sq += d[i] * d[i];
       ui.onLevel(Math.min(1, Math.sqrt(sq / (d.length / 4)) * 9));
-      if (s.det.pauses.length > s.shown) { s.shown = s.det.pauses.length; renderPauses(ui.pauses, s.det.pauses); }
-      // Hands-free: stop by itself after 2.5 s of quiet, or give up if she says nothing for 7 s.
       if (ui.autoStop && this.active) {
         if (s.det.spoke && s.det.silentSec >= 2.5) ui.onLimit();
         else if (!s.det.spoke && (performance.now() - s.t0) / 1000 > 7) ui.onIdle();
@@ -242,337 +213,405 @@ const Rec = {
     src.connect(proc); proc.connect(ctx.destination);
     this.active = true;
     if (SR) this.startRecognition(lang);
-    s.timer = setInterval(() => {
-      const t = (performance.now() - s.t0) / 1000;
-      ui.info.textContent = `● ${fmt(t)}`;
-      if (t >= WARN_SECONDS && !s.warned) { s.warned = true; ui.onNear(); }
-      if (t >= MAX_SECONDS) ui.onLimit();
-    }, 250);
+    s.timer = setInterval(() => { const sec = (performance.now() - s.t0) / 1000; ui.info.textContent = `● ${fmt(sec)}`; if (sec >= MAX_SECONDS) ui.onLimit(); }, 250);
   },
-  // Chrome ends recognition sessions on its own; restart while still recording and keep earlier text in `base`.
+  // Chrome ends recognition sessions on its own: restart while still recording and keep the earlier text.
   startRecognition(lang) {
     const s = this.s, r = new SR();
     r.lang = lang; r.continuous = true; r.interimResults = true;
-    let sessionText = '', sessionFinal = '';
+    let sessionText = '';
     r.onresult = (e) => {
       let all = '', fin = '';
       for (const x of e.results) { all += x[0].transcript + ' '; if (x.isFinal) fin += x[0].transcript + ' '; }
-      sessionText = all.trim(); sessionFinal = fin.trim();
-      const full = join(s.base, sessionText), now = (performance.now() - s.t0) / 1000;
-      s.words = full.split(/\s+/).filter(Boolean);
-      s.words.forEach((_, i) => { if (s.wordTimes[i] == null) s.wordTimes[i] = now; });
-      s.ui.onText(full, join(s.base, sessionFinal), !!(e.results[e.resultIndex] && e.results[e.resultIndex].isFinal));
+      sessionText = all.trim(); s.words = join(s.base, sessionText);
+      s.ui.onText(s.words, join(s.base, fin.trim()), !!(e.results[e.resultIndex] && e.results[e.resultIndex].isFinal));
     };
     r.onerror = (e) => { if (['language-not-supported', 'not-allowed', 'service-not-allowed'].includes(e.error)) { s.srDead = true; s.ui.onSrError(e.error); } };
-    r.onend = () => {
-      s.base = join(s.base, sessionText); sessionText = ''; sessionFinal = '';
-      if (this.active && s.rec === r && !s.srDead) { try { r.start(); } catch { /* already started */ } } else s.recEnded?.();
-    };
+    r.onend = () => { s.base = join(s.base, sessionText); sessionText = ''; if (this.active && s.rec === r && !s.srDead) { try { r.start(); } catch { /* already running */ } } else s.recEnded?.(); };
     s.rec = r; try { r.start(); } catch { /* ignore */ }
   },
   teardown() {
     const s = this.s; this.active = false; clearInterval(s.timer); s.ui.onLevel(0);
     s.proc.onaudioprocess = null; s.src.disconnect(); s.proc.disconnect();
-    s.stream.getTracks().forEach((t) => t.stop()); s.ctx.close().catch(() => {});
+    s.stream.getTracks().forEach((x) => x.stop()); s.ctx.close().catch(() => {});
   },
   cancel() { if (!this.s) return; this.teardown(); try { this.s.rec?.abort(); } catch { /* ignore */ } this.s = null; },
   async stop() {
     const s = this.s; this.teardown();
-    if (s.rec) { await new Promise((res) => { s.recEnded = res; try { s.rec.stop(); } catch { res(); } setTimeout(res, 900); }); }
+    if (s.rec) await new Promise((res) => { s.recEnded = res; try { s.rec.stop(); } catch { res(); } setTimeout(res, 900); });
     const total = s.chunks.reduce((a, c) => a + c.length, 0), all = new Float32Array(total);
     let o = 0; for (const c of s.chunks) { all.set(c, o); o += c.length; }
-    const pauses = s.det.pauses.map((p) => { const i = s.wordTimes.findIndex((t) => t > p.end - 0.1); return { ...p, beforeWord: i >= 0 ? s.words[i] : '' }; });
     this.s = null;
-    return { audio: toBase64(encodeWav(downsample(all, s.ctx.sampleRate))), seconds: total / s.ctx.sampleRate, spoke: s.det.spoke, pauses, transcript: s.words.join(' ') };
+    return { audio: () => toBase64(encodeWav(downsample(all, s.ctx.sampleRate))), seconds: total / s.ctx.sampleRate, spoke: s.det.spoke, transcript: s.words.trim() };
   },
 };
-function renderPauses(el, pauses) {
-  el.innerHTML = pauses.map((p) => `<span class="pause">${p.beforeWord ? `${esc(T('stuck').en)}: <b>${esc(p.beforeWord)}</b>` : `${esc(T('paused').en)} ${p.seconds}s`}</span>`).join('');
-}
 
-// ---------- Live translation (text only, throttled to one call per 1.5 s) ----------
+// ---------- Live translation (text only, at most one call per 1.5 s) ----------
 const Live = {
   seq: 0, last: 0, timer: null, pending: '',
   request(text) {
-    if (!state.keySet || !text) return;
+    if (!hasKey() || state.sample || !text) return;
     this.pending = text; if (this.timer) return;
     this.timer = setTimeout(() => this.fire(), Math.max(0, 1500 - (Date.now() - this.last)));
   },
   async fire() {
     this.timer = null; this.last = Date.now();
-    const my = ++this.seq, text = this.pending;
+    const my = ++this.seq;
     try {
-      const r = await api('/api/translate-live', { text, fromLang: state.userLang, toLang: state.toLang, tone: state.tone });
-      if (my === this.seq && Rec.active) { $('liveTr').hidden = false; $('liveTr').textContent = r.translation; }
-    } catch { /* live translation is best-effort; the final card still comes from /api/compose */ }
+      const r = await api('/api/translate-live', { text: this.pending, fromLang: state.userLang, toLang: state.toLang, tone: tone() });
+      if (my === this.seq && Rec.active) { $('liveTr').hidden = false; $('liveTr').textContent = r.translation; $('liveTr').lang = code(state.toLang); }
+    } catch { /* best effort: the final card still comes from /api/compose */ }
   },
   reset() { clearTimeout(this.timer); this.timer = null; this.seq++; this.pending = ''; },
 };
 
-// ---------- Mic control (speak + practise) ----------
-const Mic = { busy: false, wantStop: false, mode: null };
-const CFG = {
-  speak: { btn: 'mic', ring: 'ring', label: 'micLabel', info: 'recInfo', pauses: 'pausesLive', msg: 'speakMsg', working: 'working',
-    lang: () => state.userLang, idle: idleMicLabel, onStart: resetStage,
-    onText: (full, fin, newFinal) => { $('live').textContent = full || '…'; if (newFinal) Live.request(fin); },
-    onSrError: () => setMsg($('liveNote'), L('noLiveText', { lang: state.userLang })),
-    onAudio: (r) => compose(r), onNoMic: () => compose(null) },
-  practise: { btn: 'prMic', ring: 'prRing', label: 'prMicLabel', info: 'prRecInfo', pauses: 'prPauses', msg: 'prMsg', working: 'checking',
-    lang: () => state.target.lang, idle: () => L('tapSay'), onStart: () => { $('prResult').hidden = true; $('prLive').hidden = !SR; $('prLive').textContent = '…'; },
-    onText: (full) => { $('prLive').textContent = full || '…'; }, onSrError: () => { $('prLive').hidden = true; },
-    onAudio: (r) => practise(r), onNoMic: () => practise(null) },
-};
-async function micStart(mode, opts = {}) {
-  if (Rec.active || Mic.busy) return;
-  const c = CFG[mode], el = (k) => $(c[k]);
-  Mic.busy = true; Mic.mode = mode; Mic.voice = !!opts.voice;
-  setMsg(el('msg'), ''); el('pauses').innerHTML = ''; c.onStart();
+// ---------- Mic (composer) ----------
+const Mic = { busy: false, wantStop: false, voice: false };
+function startStage() {
+  if (!(Mic.voice && state.current)) { $('result').hidden = true; }
+  $('idle').hidden = true; $('live').hidden = false; $('live').textContent = '…'; $('live').lang = code(state.userLang);
+  $('liveTr').hidden = true; $('liveTr').textContent = ''; Live.reset(); setBusy(null);
+  setMsg($('liveNote'), SR ? '' : t('noLive', { lang: state.userLang }));
+}
+function restoreIdle() { $('live').hidden = true; $('liveTr').hidden = true; $('liveNote').hidden = true; if (!state.current || $('result').hidden) $('idle').hidden = false; }
+async function micStart(opts = {}) {
+  if (Rec.active || Mic.busy || state.screen !== 'bolo') return;
+  Mic.busy = true; Mic.voice = !!opts.voice;
+  startStage();
   Standby.hold(); await new Promise((r) => setTimeout(r, 150)); // let the standby recognizer let go of the mic
   try {
-    await Rec.start(LANGS[c.lang()] || 'en-IN', {
-      info: el('info'), pauses: el('pauses'), onText: c.onText, onSrError: c.onSrError, autoStop: Mic.voice,
-      onLevel: (v) => el('ring').style.setProperty('--level', v.toFixed(2)),
-      onNear: () => setMsg(el('msg'), L('nearLimit'), true), onLimit: () => micStop(mode), onIdle: () => micAbandon(mode),
+    await Rec.start(LANGS[state.userLang || 'English'].sr, {
+      info: $('recInfo'), autoStop: Mic.voice,
+      onText: (full, fin, newFinal) => { $('live').textContent = full || '…'; if (newFinal) Live.request(fin); },
+      onSrError: () => setMsg($('liveNote'), t('noLive', { lang: state.userLang })),
+      onLevel: (v) => $('ring').style.setProperty('--level', v.toFixed(2)),
+      onLimit: () => micStop(), onIdle: () => micAbandon(),
     });
-    el('btn').classList.add('rec'); el('label').innerHTML = L(Mic.voice ? 'awake' : 'listening');
-    if (Mic.voice) $(c.ring).parentElement.classList.add('awake');
+    $('mic').classList.add('rec'); $('micLabel').textContent = t('listening');
+    if (Mic.voice) $('ring').parentElement.classList.add('awake');
   } catch {
     const wasVoice = Mic.voice;
-    Mic.busy = false; Mic.wantStop = false; Mic.voice = false; Standby.release();
-    if (mode === 'speak') { $('live').hidden = true; $('liveNote').hidden = true; if (!state.current || $('result').hidden) $('idle').hidden = false; }
-    if (!state.keySet && !wasVoice) { setMsg(el('msg'), L('noMicSample'), true); return c.onNoMic(); }
-    return setMsg(el('msg'), L('noMic'));
+    Mic.busy = false; Mic.wantStop = false; Mic.voice = false; Standby.release(); restoreIdle();
+    if (state.sample && !wasVoice) return composeFrom(null); // no mic: still show the sample
+    return say(t('noMic'));
   }
   Mic.busy = false;
-  if (Mic.wantStop) { Mic.wantStop = false; micStop(mode); }
+  if (Mic.wantStop) { Mic.wantStop = false; micStop(); }
 }
-async function micStop(mode) {
+async function micStop() {
   if (Mic.busy) { Mic.wantStop = true; return; }
   if (!Rec.active) return;
-  const c = CFG[mode], el = (k) => $(c[k]), voice = Mic.voice;
-  el('btn').classList.remove('rec'); el('btn').disabled = true; el('info').textContent = ''; setMsg(el('msg'), '');
-  $(c.ring).parentElement.classList.remove('awake');
+  const voice = Mic.voice;
+  $('mic').classList.remove('rec'); $('mic').disabled = true; $('recInfo').textContent = ''; $('ring').parentElement.classList.remove('awake');
   Live.reset();
   const r = await Rec.stop();
   try {
-    if (!r.spoke || r.seconds < 0.8) { if (mode === 'speak' && voice) restoreIdle(); return setMsg(el('msg'), L('noHear')); }
-    renderPauses(el('pauses'), r.pauses);
-    el('label').innerHTML = L(c.working);
-    await (voice && mode === 'speak' ? handleVoice(r) : c.onAudio(r));
-  } finally { el('btn').disabled = false; el('label').innerHTML = c.idle(); Mic.voice = false; Standby.release(); }
+    if (!r.spoke || r.seconds < 0.8) { restoreIdle(); return say(t('noHear')); }
+    $('micLabel').textContent = t('writing');
+    await (voice ? handleVoice(r) : composeFrom(r));
+  } finally { $('mic').disabled = false; applyMicLabel(); Mic.voice = false; Standby.release(); }
 }
-// Woken but she said nothing: quietly go back to standby.
-function micAbandon(mode) {
+function micAbandon() {
   if (!Rec.active) return;
-  const c = CFG[mode];
   Rec.cancel(); Live.reset(); Mic.voice = false;
-  $(c.btn).classList.remove('rec'); $(c.ring).parentElement.classList.remove('awake'); $(c.info).textContent = ''; $(c.label).innerHTML = c.idle();
-  if (mode === 'speak') restoreIdle();
-  Standby.release();
+  $('mic').classList.remove('rec'); $('ring').parentElement.classList.remove('awake'); $('recInfo').textContent = ''; applyMicLabel();
+  restoreIdle(); Standby.release();
 }
-function restoreIdle() { $('live').hidden = true; $('liveTr').hidden = true; $('liveNote').hidden = true; if (!state.current || $('result').hidden) $('idle').hidden = false; }
-const micToggle = (mode) => (Rec.active || Mic.busy ? micStop(mode) : micStart(mode));
+const applyMicLabel = () => { $('micLabel').innerHTML = esc(t('tapSpeak')) + (isDesktop() ? ' · <kbd>Space</kbd>' : ''); };
 
+// ---------- Server calls ----------
 async function api(path, body) {
-  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const data = await r.json().catch(() => ({ error: 'Bolo could not read the answer. Please try again.' }));
-  if (!r.ok || data.error) throw new Error(data.error || 'Please try again in a moment.');
-  return data;
+  const headers = { 'Content-Type': 'application/json' };
+  if (state.userKey) headers['X-Gemini-Key'] = state.userKey; // her own key: kept in this browser, sent only to Bolo's server
+  const r = await fetch(path, { method: 'POST', headers, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({ code: 'busy' }));
+  if (!r.ok || d.error) throw Object.assign(new Error(d.error || 'busy'), { code: d.code || 'busy' });
+  return d;
 }
-const sampleFor = (lang) => (lang === 'Tamil' ? SAMPLES.soninlaw : SAMPLES.teacher);
-const simple = (s) => String(s || '').toLowerCase().replace(/^(ms|mr|mrs|dr)\.?\s+/, '').replace(/[^\p{L}\p{N} ]/gu, '').trim();
-function matchPerson(name) {
-  const g = simple(name); if (g.length < 2) return null;
-  return state.people.find((p) => simple(p.name) === g) || state.people.find((p) => { const n = simple(p.name); return n.length > 2 && (n.includes(g) || g.includes(n)); }) || null;
+const errText = (e) => ({ rate: t('slowDown'), key: t('keyBad'), nokey: t('needKeyShort'), daily: e.message }[e.code] || t('busyFail'));
+function setBusy(text, retryFn) {
+  $('busyBox').hidden = !text; $('busyText').textContent = text || '';
+  state.retryFn = retryFn || null; $('retryBtn').hidden = !retryFn;
 }
 
-// ---------- Compose (final card from the full audio) ----------
-async function compose(rec) {
-  const before = selectedPerson();
+// ---------- Compose: text first, audio only if there is no usable transcript ----------
+const usable = (s) => (s || '').replace(/\s+/g, ' ').trim().length >= 4;
+function sampleResult() { const r = SAMPLES.results[state.toLang] || SAMPLES.results.English; return { ...r, sampleLang: SAMPLES.results[state.toLang] ? state.toLang : 'English' }; }
+async function composeFrom(rec, text) {
+  const words = text || (rec && rec.transcript) || '';
+  if (state.sample) { const res = sampleResult(); return showResult(res, res.sampleLang, true); }
+  if (!hasKey()) { restoreIdle(); $('keyCard').hidden = false; return say(t('needKeyShort')); }
+  const p = selectedPerson();
+  const body = { userLang: state.userLang, toLang: state.toLang, tone: tone(), contact: p ? { name: p.name, relationship: p.relationship } : null,
+    people: data().people.map((x) => ({ name: x.name, relationship: x.relationship, lang: x.lang, respect: x.respect })) };
+  if (usable(words)) body.text = words; else if (rec) body.audio = rec.audio(); else return say(t('noHear'));
+  const slow = setTimeout(() => { $('micLabel').textContent = t('busy'); }, 8000); // calm note while the server retries
   try {
-    let res, sample = false, commanded = false;
-    if (!state.keySet) { res = sampleFor(state.toLang).compose; sample = true; }
-    else {
-      res = await api('/api/compose', {
-        audio: rec.audio, userLang: state.userLang, toLang: state.toLang, tone: state.tone,
-        contact: before ? { name: before.name, relationship: before.relationship } : null,
-        people: state.people.map((p) => ({ name: p.name, relationship: p.relationship, lang: p.lang, respect: p.respect })),
-      });
-      const g = matchPerson(res.contactGuess);
-      if (g && res.contactGuess && (!before || g.id !== before.id)) { selectPerson(g); commanded = true; }
-    }
-    state.current = { res, person: selectedPerson(), toLang: state.toLang, sample, commanded, pauses: rec ? rec.pauses : [] };
-    renderResult();
-  } catch (e) { setMsg($('speakMsg'), esc(e.message)); $('idle').hidden = false; $('live').hidden = true; $('liveTr').hidden = true; $('liveNote').hidden = true; }
+    const res = await api('/api/compose', body);
+    const g = matchPerson(res.contactGuess);
+    if (g && res.contactGuess && (!p || g.id !== p.id)) selectPerson(g);
+    showResult(res, state.toLang, false);
+  } catch (e) {
+    restoreIdle(); setBusy(errText(e), e.code === 'key' || e.code === 'daily' ? null : () => { setBusy(null); $('live').hidden = false; composeFrom(null, body.text || null).catch(() => {}); });
+  } finally { clearTimeout(slow); }
+}
+function showResult(res, toLang, sample) {
+  state.current = { res, person: selectedPerson(), toLang, sample };
+  renderResult();
+  if (document.hidden && 'Notification' in window && Notification.permission === 'granted') { // Bolo is in a background tab
+    try { const n = new Notification('Bolo', { body: res.line, tag: 'bolo' }); n.onclick = () => { window.focus(); n.close(); }; } catch { /* ignore */ }
+  }
 }
 function renderResult() {
-  const { res, person, toLang, sample, pauses } = state.current;
-  $('idle').hidden = true; $('live').hidden = true; $('liveTr').hidden = true; $('liveNote').hidden = true;
-  $('resSample').hidden = !sample; if (sample) $('resSample').innerHTML = L('sampleNote');
-  $('resTo').textContent = person ? `Here’s how to say it to ${person.name}.` : `Here’s how to say it in ${toLang}.`;
-  $('resLine').textContent = res.line; $('resSay').textContent = res.sayItLikeThis;
-  $('resMeaning').textContent = res.meaningBack; $('resNote').textContent = res.respectNote || '';
-  $('resYouSaid').textContent = res.messageOnly || res.youSaid;
-  renderPauses($('resPauses'), pauses || []);
+  const { res, person, toLang, sample } = state.current;
+  $('idle').hidden = true; $('live').hidden = true; $('liveTr').hidden = true; $('liveNote').hidden = true; setBusy(null);
+  $('resSample').hidden = !sample;
+  $('resFor').textContent = person ? t('forPerson', { name: person.name, lang: toLang }) : t('forLang', { lang: toLang });
+  $('resLine').textContent = res.line; $('resLine').lang = code(toLang);
+  $('resSay').textContent = res.sayItLikeThis || ''; $('resSay').lang = code(state.userLang);
+  $('resMeaning').textContent = res.meaningBack || ''; $('resMeaning').lang = code(state.userLang);
+  $('resNote').textContent = res.respectNote || '';
+  $('details').hidden = true; $('detailsBtn').textContent = t('details'); $('detailsBtn').setAttribute('aria-expanded', 'false');
   const num = ((person && person.phone) || '').replace(/\D/g, '');
-  $('waBtn').href = `https://wa.me/${num}?text=${encodeURIComponent(res.line)}`;
-  $('waLabel').textContent = person ? `Send to ${person.name} on WhatsApp` : 'Send on WhatsApp';
-  setMsg($('ttsMsg'), '');
+  $('waBtn').href = `https://wa.me/${num}?text=${encodeURIComponent(res.line)}`; $('waBtn').classList.remove('pulse');
+  setMsg($('resMsg'), '');
   $('result').hidden = false;
   $('result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+// After sending: record it, count towards a lesson, and clear the composer for the next message.
+function markSent() {
+  const c = state.current; if (!c) return;
+  const d = data(), p = c.person && personById(c.person.id);
+  d.sent.push({ id: 'm' + Date.now(), personId: p ? p.id : null, personName: p ? p.name : '', lang: c.toLang, text: c.res.line, say: c.res.sayItLikeThis, meaning: c.res.meaningBack, at: Date.now() });
+  if (d.sent.length > 500) d.sent.splice(0, d.sent.length - 500);
+  if (p) p.lastUsed = Date.now();
+  d.counters[c.toLang] = (d.counters[c.toLang] || 0) + 1;
+  if (d.counters[c.toLang] >= 5 && hasKey() && !state.sample) { d.counters[c.toLang] = 0; makeLesson(c.toLang, true); }
+  save();
+  state.current = null; $('result').hidden = true; restoreIdle(); renderSent(); renderChips();
+  say(t('sentTo', { name: p ? p.name : c.toLang }), { silent: true });
+}
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+function renderSent() {
+  const today = data().sent.filter((m) => sameDay(m.at, Date.now())).sort((a, b) => b.at - a.at).slice(0, 12);
+  $('sentList').innerHTML = today.length ? today.map((m) => `<li><button data-sent="${esc(m.id)}"><span class="who">${esc(m.personName || m.lang)}</span>
+    <span class="first" dir="auto" lang="${code(m.lang)}">${esc(m.text)}</span><span class="time">${esc(new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</span></button></li>`).join('')
+    : `<li class="soft-note">${esc(t('nothingSent'))}</li>`;
+}
+function reopenSent(id) {
+  const m = data().sent.find((x) => x.id === id); if (!m) return;
+  const p = m.personId && personById(m.personId);
+  state.selected = p ? p.id : state.selected; state.toLang = m.lang; renderLangbar(); renderChips();
+  state.current = { res: { line: m.text, sayItLikeThis: m.say || '', meaningBack: m.meaning || '', respectNote: '' }, person: p || null, toLang: m.lang, sample: state.sample };
+  renderResult();
 }
 
 // ---------- Hear it (TTS) ----------
 let voices = [];
 const loadVoices = () => { voices = window.speechSynthesis ? speechSynthesis.getVoices() : []; };
 function voiceFor(lang) {
-  const loc = (LANGS[lang] || 'en-IN').toLowerCase(), code = loc.split('-')[0], n = (v) => v.lang.replace('_', '-').toLowerCase();
-  return voices.find((v) => n(v) === loc) || voices.find((v) => n(v).split('-')[0] === code);
+  const L = LANGS[lang] || LANGS.English, loc = L.sr.toLowerCase(), n = (v) => v.lang.replace('_', '-').toLowerCase();
+  return voices.find((v) => n(v) === loc) || voices.find((v) => n(v).split('-')[0] === L.code);
 }
-async function speak(text, lang, msgEl) {
+async function speakIn(text, lang, rate = 0.8) {
   if (!voices.length) { loadVoices(); if (!voices.length) await new Promise((r) => setTimeout(r, 400)); loadVoices(); }
   const v = window.speechSynthesis && voiceFor(lang);
-  if (!v) { setMsg(msgEl, L('noVoice', { lang })); return false; }
-  setMsg(msgEl, ''); talk(text, v, 0.8);
-  return true;
+  if (!v) return false;
+  talk(text, v, rate); return true;
 }
 // Every utterance pauses standby listening so Bolo never hears (and wakes) itself.
 function talk(text, voice, rate = 0.95, onEnd) {
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.lang = voice.lang; u.rate = rate;
   let done = false; const finish = () => { if (done) return; done = true; clearTimeout(guard); Standby.release(); onEnd && onEnd(); };
-  const guard = setTimeout(finish, 2500 + text.length * 120); // some engines never fire onend
+  const guard = setTimeout(finish, 2500 + text.length * 120);
   u.onend = finish; u.onerror = finish;
   Standby.hold(); speechSynthesis.speak(u);
 }
-
-// ---------- Practise ----------
-const norm = (w) => String(w).toLowerCase().replace(/[.,!?।॥"'“”‘’():;…\-–—،۔]/g, '').trim();
-function startPractise(target) { state.target = target; show('practise'); }
-function renderPractise() {
-  const t = state.target; if (!t) return show('speak');
-  $('prLine').textContent = t.line; $('prSay').textContent = t.say || ''; $('prSay').hidden = !t.say;
-  $('prResult').hidden = true; $('prLive').hidden = true; $('prPauses').innerHTML = ''; $('prRecInfo').textContent = '';
-  setMsg($('prMsg'), ''); $('prMicLabel').innerHTML = L('tapSay'); $('prMic').disabled = false; $('prMic').classList.remove('rec');
+// Bolo's reply: shown in the aria-live strip, spoken aloud when a voice exists (silent: shown only).
+function say(text, { lang, listen = false, then, silent = false } = {}) {
+  const box = $('boloSays'); box.hidden = !text; box.textContent = text || ''; box.lang = code(lang || state.userLang);
+  loadVoices();
+  const v = !silent && text && window.speechSynthesis && voiceFor(lang || state.userLang);
+  const after = () => { if (then) then(); if (listen) listenAgain(); };
+  if (v) talk(text, v, 0.95, after);
+  else if (listen || then) { Standby.hold(); setTimeout(() => { Standby.release(); after(); }, 1400); }
 }
-function samplePractice(t) {
-  const sp = sampleFor(t.lang).practice, miss = new Set(sp.missed.map(norm)), unc = new Set(sp.unclear.map(norm));
-  const words = t.line.split(/\s+/).filter(Boolean).map((w) => ({ w, status: t.fromList ? 'ok' : miss.has(norm(w)) ? 'missed' : unc.has(norm(w)) ? 'unclear' : 'ok' }));
-  return { heard: t.fromList ? t.line : sp.heard, words, tip: t.fromList ? '' : sp.tip, practiseNext: t.fromList ? [] : sp.practiseNext };
-}
-async function practise(rec) {
-  const t = state.target, pauses = rec ? rec.pauses : [];
-  try {
-    let res, sample = false;
-    if (!state.keySet) { res = samplePractice(t); sample = true; }
-    else res = await api('/api/practice', { audio: rec.audio, expected: t.line, targetLang: t.lang, userLang: state.userLang, pauses: pauses.filter((p) => p.beforeWord).map((p) => ({ beforeWord: p.beforeWord, seconds: p.seconds })) });
-    // Merge on-device pauses: a word she paused before counts as a struggle.
-    const paused = new Set(pauses.map((p) => norm(p.beforeWord)).filter(Boolean));
-    res.words.forEach((x) => { if (x.status === 'ok' && paused.has(norm(x.w))) { x.status = 'unclear'; x.paused = true; } });
-    const added = updatePractice(t, res);
-    $('prResult').hidden = false; $('prSample').hidden = !sample; $('prLive').hidden = true;
-    $('prWords').innerHTML = res.words.map((x) => `<span class="word ${x.status}" dir="auto">${x.status === 'ok' ? '✓' : x.status === 'unclear' ? '~' : '✗'} ${esc(x.w)}${x.paused ? ' ⏸' : ''}</span>`).join('');
-    $('prTip').innerHTML = res.tip ? esc(res.tip) : L('allGood');
-    $('prAdded').innerHTML = added.length ? `${L('added')} <b>${added.map(esc).join(', ')}</b>` : '';
-  } catch (e) { setMsg($('prMsg'), esc(e.message)); }
-}
-function updatePractice(t, res) {
-  const book = state.practice[t.lang] || (state.practice[t.lang] = {}), now = Date.now(), added = [], struggled = new Map();
-  res.words.forEach((x) => { if (x.status !== 'ok' && norm(x.w)) struggled.set(norm(x.w), x.w.replace(/[.,!?।]+$/, '')); });
-  (res.practiseNext || []).forEach((p) => { const n = norm(p); if (n && !struggled.has(n)) struggled.set(n, p); });
-  if (t.fromList) { // practising one saved phrase: the whole phrase is ok or not
-    const e = book[norm(t.line)];
-    if (e) { e.tries++; e.last = now; e.hist.push(res.words.every((x) => x.status === 'ok') ? 'ok' : 'miss'); }
-  } else {
-    const lineN = ' ' + t.line.split(/\s+/).map(norm).join(' ') + ' ';
-    struggled.forEach((shown, key) => {
-      const e = book[key] || (book[key] = { text: shown, tries: 0, last: 0, hist: [] });
-      if (!e.tries) added.push(shown);
-      e.tries++; e.last = now; e.hist.push('miss');
-    });
-    Object.entries(book).forEach(([key, e]) => { if (!struggled.has(key) && lineN.includes(' ' + key + ' ')) { e.tries++; e.last = now; e.hist.push('ok'); } });
-  }
-  Object.values(book).forEach((e) => { e.hist = e.hist.slice(-10); });
-  save(); return added;
-}
-const easier = (e) => e.hist.length >= 2 && e.hist.slice(-2).every((h) => h === 'ok');
-
-// ---------- Practice list ----------
-function renderList() {
-  const langs = Object.keys(state.practice).filter((l) => Object.keys(state.practice[l]).length);
-  setMsg($('listMsg'), '');
-  if (!langs.length) { $('listBody').innerHTML = `<p class="empty">${L('emptyList')}</p>`; return; }
-  $('listBody').innerHTML = langs.map((lang) => `<h3 class="group-h">${esc(lang)}</h3>` + Object.entries(state.practice[lang]).sort((a, b) => b[1].last - a[1].last).map(([key, e]) => `
-    <div class="row"><div class="grow"><b class="say" dir="auto">${esc(e.text)}</b>
-      <div class="meta">Tried ${e.tries} time${e.tries === 1 ? '' : 's'} · last ${esc(new Date(e.last).toLocaleDateString())}</div>
-      ${easier(e) ? `<div class="easier">${L('easier')}</div>` : ''}</div>
-      <div class="row-actions"><button class="btn small" data-hear="${esc(key)}" data-lang="${esc(lang)}" aria-label="Hear it"><svg class="i"><use href="#i-speaker"/></svg></button>
-      <button class="btn small" data-prac="${esc(key)}" data-lang="${esc(lang)}"><svg class="i"><use href="#i-mic"/></svg>${esc(T('practise').en)}</button></div></div>`).join('')).join('');
-}
+const sayKey = (key, vars, opts = {}) => { const x = tl(key, vars); say(x.text, { ...opts, lang: x.lang }); };
+function listenAgain() { chime(); setTimeout(() => micStart({ voice: true }), 380); }
 
 // ---------- People ----------
 function renderPeople() {
-  $('peopleList').innerHTML = sortedPeople().map((p) => `<div class="row">${avatar(p.name)}<div class="grow"><b>${esc(p.name)}</b>${p.favourite ? '<span class="star" aria-label="favourite"> ★</span>' : ''}${p.example ? `<span class="badge">${esc(T('example').en)}</span>` : ''}
-    <div class="meta">${esc(p.relationship)} · ${esc(p.lang)} · ${esc(p.respect)}${p.phone ? ' · +' + esc(p.phone) : ''}</div></div>
-    <div class="row-actions"><button class="btn small" data-fav="${esc(p.id)}" aria-label="${p.favourite ? 'Remove from favourites' : 'Make favourite'}">${p.favourite ? '★' : '☆'}</button><button class="btn small" data-edit="${esc(p.id)}">${esc(T('edit').en)}</button>
-    <button class="btn small" data-del="${esc(p.id)}">${esc(T('del').en)}</button></div></div>`).join('') || `<p class="empty">No one yet. Add the people you text most.</p>`;
+  const list = sortedPeople();
+  $('peopleList').innerHTML = list.length ? list.map((p) => `<button class="row" data-person="${esc(p.id)}">${avatar(p.name)}<span class="grow"><b>${esc(p.name)}</b>${p.favourite ? ' ' + star : ''}
+    <span class="meta" style="display:block">${esc(p.relationship)} · ${esc(p.lang)} · ${esc(t(p.respect))}${p.phone ? ' · +' + esc(p.phone) : ''}</span></span></button>`).join('')
+    : `<p class="empty">${esc(t('noPeople'))}</p>`;
 }
-function openSheet(p) {
-  $('pId').value = p ? p.id : ''; $('pName').value = p ? p.name : ''; $('pRel').value = p ? p.relationship : '';
-  $('pLang').innerHTML = langOptions(p ? p.lang : state.toLang); $('pTone').value = p ? p.respect : 'respectful'; $('pPhone').value = p ? p.phone : '';
-  $('formTitle').innerHTML = L(p ? 'editPerson' : 'addPerson');
+function openSheet(p, preset = {}) {
+  $('pId').value = p ? p.id : ''; $('pName').value = p ? p.name : preset.name || ''; $('pRel').value = p ? p.relationship : preset.relationship || '';
+  $('pLang').innerHTML = langOptions(p ? p.lang : preset.lang || state.toLang); $('pTone').value = p ? p.respect : 'respectful';
+  $('pPhone').value = p ? p.phone || '' : ''; $('pFav').checked = !!(p && p.favourite);
+  $('formTitle').textContent = t(p ? 'editPerson' : 'addPerson'); $('pDelete').hidden = !p;
+  const hist = p ? data().sent.filter((m) => m.personId === p.id).sort((a, b) => b.at - a.at).slice(0, 10) : [];
+  $('pHistory').innerHTML = hist.length ? `<p class="label">${esc(t('messages'))}</p><ul>${hist.map((m) => `<li dir="auto" lang="${code(m.lang)}">${esc(m.text)}<br><span class="soft-note">${esc(new Date(m.at).toLocaleString())}</span></li>`).join('')}</ul>` : '';
   $('personSheet').hidden = false; $('pName').focus();
 }
+function addPerson(np) {
+  const d = data(), same = d.people.find((x) => simple(x.name) === simple(np.name));
+  if (same) { Object.assign(same, { ...np, id: same.id, favourite: same.favourite || np.favourite }); return same; }
+  const p = { id: 'p' + Date.now() + Math.floor(Math.random() * 1000), phone: '', favourite: false, lastUsed: Date.now(), ...np };
+  d.people.push(p); return p;
+}
+function refreshPeople() { renderChips(); if (state.screen === 'people') renderPeople(); }
 
-// ---------- Settings + welcome ----------
+// ---------- Learn ----------
+const DAY = 86400000, REVIEW = [1, 3, 7]; // days until review after each successful stage
+const isLearned = (ph) => (ph.correct || 0) >= 2;
+const isDue = (ph) => isLearned(ph) && ph.due && ph.due <= Date.now();
+function allLessons() { return Object.values(data().lessons).flat().sort((a, b) => b.createdAt - a.createdAt); }
+function ringSvg(done, total) {
+  const r = 22, c = 2 * Math.PI * r, off = c * (1 - (total ? done / total : 0));
+  return `<svg class="ring-svg" viewBox="0 0 56 56" aria-hidden="true"><circle class="bg" cx="28" cy="28" r="${r}" fill="none" stroke-width="6"/><circle class="fg" cx="28" cy="28" r="${r}" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg>`;
+}
+function renderLearn() {
+  const lessons = allLessons();
+  $('lessonList').innerHTML = lessons.length ? lessons.map((l) => {
+    const done = l.phrases.filter(isLearned).length, due = l.phrases.filter(isDue).length;
+    return `<button class="card lesson-card" data-lesson="${esc(l.id)}">${ringSvg(done, l.phrases.length)}<span><span class="t" dir="auto">${esc(l.title)}</span>
+      <span class="meta" style="display:block">${esc(l.lang)} · ${esc(t('learnedOf', { a: done, b: l.phrases.length }))}</span>${due ? `<span class="due">${esc(t('toReview', { n: due }))}</span>` : ''}</span></button>`;
+  }).join('') : `<p class="empty">${esc(t('learnEmpty'))}</p>`;
+  const langs = [...new Set(data().sent.map((m) => m.lang))].filter((l) => data().sent.filter((m) => m.lang === l).length >= 3);
+  $('makeLessons').innerHTML = hasKey() && !state.sample ? langs.map((l) => `<button class="btn" data-make="${esc(l)}">${esc(t('makeLesson', { lang: l }))}</button>`).join('') : '';
+}
+async function makeLesson(lang, auto = false) {
+  const messages = data().sent.filter((m) => m.lang === lang).slice(-20).map((m) => m.text);
+  if (!messages.length) return sayKey('noMessage');
+  if (!auto) setMsg($('learnMsg'), t('making'), true);
+  try {
+    const r = await api('/api/lesson', { lang, userLang: state.userLang, messages });
+    const d = data(); (d.lessons[lang] = d.lessons[lang] || []).push({ id: 'l' + Date.now(), lang, title: r.title, createdAt: Date.now(),
+      phrases: r.phrases.map((p) => ({ text: p.text, say: p.sayItLikeThis, meaning: p.meaning, correct: 0, stage: 0, due: 0 })) });
+    save(); setMsg($('learnMsg'), ''); sayKey('lessonReady', {}, { silent: auto && Mic.voice });
+    if (state.screen === 'learn') renderLearn();
+  } catch (e) { setMsg($('learnMsg'), errText(e)); }
+}
+function openLesson(id) {
+  const l = allLessons().find((x) => x.id === id); if (!l) return;
+  const first = l.phrases.findIndex((p) => isDue(p) || !isLearned(p));
+  state.lesson = { id, idx: Math.max(0, first), step: 'listen', answered: false };
+  show('lesson');
+}
+const curLesson = () => state.lesson && allLessons().find((x) => x.id === state.lesson.id);
+function renderLesson() {
+  const l = curLesson(); if (!l) return show('learn');
+  const ph = l.phrases[state.lesson.idx], step = state.lesson.step, hide = step === 'recall' && !state.lesson.answered;
+  $('lsTitle').textContent = l.title; $('lsCount').textContent = t('of', { a: state.lesson.idx + 1, b: l.phrases.length }) + (isLearned(ph) ? ' · ' + t('learned') : '');
+  document.querySelectorAll('.step').forEach((b) => { b.classList.toggle('on', b.dataset.step === step); b.setAttribute('aria-selected', String(b.dataset.step === step)); });
+  $('lsPrompt').textContent = step === 'recall' ? t('recallPrompt', { lang: l.lang }) : '';
+  $('lsText').textContent = hide ? '' : ph.text; $('lsText').lang = code(l.lang);
+  $('lsSay').textContent = hide ? '' : ph.say || ''; $('lsSay').lang = code(state.userLang);
+  $('lsMeaning').textContent = ph.meaning || ''; $('lsMeaning').lang = code(state.userLang);
+  $('lsHeard').textContent = ''; $('lsFeedback').textContent = ''; $('lsFeedback').className = 'feedback';
+  $('lsMicLabel').textContent = t(step === 'recall' ? 'recall' : 'sayItStep');
+}
+const normText = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/[\p{P}\p{S}]/gu, '').replace(/\s+/g, ' ').trim();
+function similarity(a, b) {
+  a = normText(a); b = normText(b);
+  if (!a || !b) return 0; if (a === b || a.includes(b)) return 1;
+  const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return 1 - d[m][n] / Math.max(m, n);
+}
+// One short listen in the phrase's own language: browser speech recognition only, no Gemini call, no waiting.
+function listenOnce(lang) {
+  return new Promise((resolve) => {
+    if (!SR) return resolve(null);
+    Standby.hold();
+    setTimeout(() => {
+      const r = new SR(); let best = '', done = false;
+      const end = () => { if (done) return; done = true; Standby.release(); resolve(best); };
+      r.lang = LANGS[lang].sr; r.interimResults = true; r.continuous = false;
+      r.onresult = (e) => { best = Array.from(e.results).map((x) => x[0].transcript).join(' '); $('lsHeard').textContent = best; };
+      r.onerror = () => {}; r.onend = end;
+      try { r.start(); } catch { end(); }
+      setTimeout(() => { try { r.stop(); } catch { end(); } }, 8000);
+    }, 150);
+  });
+}
+async function lessonTry() {
+  const l = curLesson(), ls = state.lesson, ph = l.phrases[ls.idx];
+  if (ls.step === 'listen') { ls.step = 'say'; renderLesson(); }
+  $('lsMic').disabled = true; $('lsMicLabel').textContent = t('listening');
+  const heard = await listenOnce(l.lang);
+  $('lsMic').disabled = false; $('lsMicLabel').textContent = t(ls.step === 'recall' ? 'recall' : 'sayItStep');
+  const fb = $('lsFeedback');
+  if (heard === null) { fb.textContent = t('noLive', { lang: l.lang }); fb.className = 'feedback almost'; return; }
+  const score = similarity(heard, ph.text);
+  if (score >= 0.8) {
+    fb.textContent = t('good'); fb.className = 'feedback good';
+    const wasLearned = isLearned(ph);
+    ph.correct = (ph.correct || 0) + 1;
+    if (!wasLearned && isLearned(ph)) { ph.stage = 1; ph.due = Date.now() + REVIEW[0] * DAY; }
+    else if (wasLearned && ph.due && ph.due <= Date.now()) { ph.stage = (ph.stage || 1) + 1; ph.due = ph.stage <= REVIEW.length ? Date.now() + REVIEW[ph.stage - 1] * DAY : 0; }
+    save();
+    if (ls.step === 'recall') { ls.answered = true; $('lsText').textContent = ph.text; $('lsSay').textContent = ph.say || ''; }
+    else setTimeout(() => { if (state.lesson === ls && ls.step === 'say') { ls.step = 'recall'; ls.answered = false; renderLesson(); speakMeaning(ph); } }, 1200);
+  } else { fb.textContent = t(score >= 0.55 ? 'almost' : 'again'); fb.className = 'feedback ' + (score >= 0.55 ? 'almost' : 'again'); }
+}
+// Recall: Bolo says the meaning in her language; she answers in the target language.
+function speakMeaning(ph) { if (ph.meaning) speakIn(ph.meaning, state.userLang, 0.9); }
+async function lessonListen() {
+  const l = curLesson(), ph = l.phrases[state.lesson.idx];
+  if (!(await speakIn(ph.text, l.lang, 0.8))) { $('lsFeedback').textContent = t('noVoice', { lang: l.lang }); $('lsFeedback').className = 'feedback almost'; }
+}
+function lessonNext() {
+  const l = curLesson(); if (!l) return;
+  if (state.lesson.idx + 1 >= l.phrases.length) { show('learn'); return; }
+  state.lesson = { ...state.lesson, idx: state.lesson.idx + 1, step: 'listen', answered: false }; renderLesson();
+}
+
+// ---------- Settings + keys ----------
 function renderSettings() {
   $('setLang').innerHTML = langOptions(state.userLang);
-  $('stKey').textContent = state.keySet ? 'Gemini key is set — your own words, live translation and practice checks are on.' : 'Gemini key not set — Sample mode. Add GEMINI_API_KEY to use your own voice.';
-  $('stModel').textContent = `Model: ${state.model || '—'}`;
-  loadVoices();
-  $('stDevice').textContent = `This browser: live text ${SR ? 'available' : 'not available (use Chrome or Edge)'} · ${voices.length} speaking voice${voices.length === 1 ? '' : 's'}.`;
+  $('wakeToggle').setAttribute('aria-checked', String(Standby.on));
+  $('keyStatus').textContent = state.serverKey ? t('serverKey') : state.userKey ? t('keySaved') : t('noKeyYet');
+  $('setKeyRemove').hidden = !state.userKey; $('setKey').value = '';
+  $('stModel').textContent = state.model ? `Gemini: ${state.model}` : '';
 }
-function showWelcome() {
-  $('welcomeLangs').innerHTML = Object.keys(LANGS).map((l) => `<button class="lang-btn" data-welcome="${l}"><b>${NATIVE[l]}</b><span>${l}</span></button>`).join('');
-  $('welcome').hidden = false;
+async function saveKey(raw, msgEl) {
+  const k = String(raw || '').trim();
+  if (!/^[A-Za-z0-9_\-.]{20,200}$/.test(k)) return setMsg(msgEl, t('keyBad'));
+  setMsg(msgEl, t('checking'), true);
+  try {
+    const r = await fetch('/api/translate-live', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Gemini-Key': k }, body: JSON.stringify({ text: 'hello', fromLang: 'English', toLang: 'Hindi' }) });
+    const d = await r.json().catch(() => ({}));
+    if (d.code === 'key') return setMsg(msgEl, t('keyBad'));
+  } catch { /* offline or busy: save anyway, it is checked on first use */ }
+  state.userKey = k; store.set('geminiKey', k); state.sample = false; save();
+  setMsg(msgEl, t('keyOk'), true); $('keyCard').hidden = true; $('sampleBanner').hidden = true;
+  if (state.screen === 'bolo') renderBolo(); if (state.screen === 'settings') renderSettings();
 }
-function setUserLang(l) {
-  state.userLang = l;
-  if (state.toLang === l && !state.selected) state.toLang = l === 'English' ? 'Hindi' : 'English';
-  save(); renderLabels(); renderLangbar();
-  Standby.stopSR(); Standby.startSR(); // listen for "Bolo" in the new language
-}
+function enterSample() { state.sample = true; state.sampleData = sampleSeed(); state.selected = null; state.current = null; save(); $('result').hidden = true; renderBolo(); }
+function leaveSample() { state.sample = false; state.sampleData = null; state.selected = null; state.current = null; save(); $('result').hidden = true; show('bolo'); if (needKey()) $('keyInput').focus(); }
 
 // ---------- Hands-free: double clap (on device) ----------
 // Two sharp, short loudness spikes 250–700 ms apart. Speech is sustained, so it is rejected.
 function ClapDetector(rate) {
-  const block = Math.round(rate * 0.01); // 10 ms blocks
-  let sum = 0, n = 0, peak = 0, t = 0, bg = 0.01, prev = 0.01, inSpike = false, start = 0, top = 0, last = -10;
+  const block = Math.round(rate * 0.01);
+  let sum = 0, n = 0, peak = 0, tm = 0, bg = 0.01, prev = 0.01, inSpike = false, start = 0, top = 0, last = -10;
   function onBlock(rms, pk) {
-    t += 0.01; let fired = false;
+    tm += 0.01; let fired = false;
     if (!inSpike) {
-      if (rms > Math.max(0.05, bg * 6) && pk > 0.25 && rms > prev * 3) { inSpike = true; start = t; top = rms; }
-      else bg = bg * 0.98 + rms * 0.02;
+      if (rms > Math.max(0.05, bg * 6) && pk > 0.25 && rms > prev * 3) { inSpike = true; start = tm; top = rms; } else bg = bg * 0.98 + rms * 0.02;
     } else {
-      top = Math.max(top, rms);
-      const dur = t - start;
-      if (rms < top * 0.2) {
-        inSpike = false;
-        if (dur <= 0.12) { const gap = start - last; if (gap >= 0.25 && gap <= 0.7) { fired = true; last = -10; } else last = start; }
-      } else if (dur > 0.2) { inSpike = false; last = -10; } // sustained sound: talking, not clapping
+      top = Math.max(top, rms); const dur = tm - start;
+      if (rms < top * 0.2) { inSpike = false; if (dur <= 0.12) { const gap = start - last; if (gap >= 0.25 && gap <= 0.7) { fired = true; last = -10; } else last = start; } }
+      else if (dur > 0.2) { inSpike = false; last = -10; }
     }
     prev = Math.max(rms, 0.002); return fired;
   }
-  return {
-    push(buf) {
-      let fired = false;
-      for (let i = 0; i < buf.length; i++) {
-        const x = buf[i], a = Math.abs(x); sum += x * x; if (a > peak) peak = a;
-        if (++n === block) { if (onBlock(Math.sqrt(sum / n), peak)) fired = true; sum = 0; n = 0; peak = 0; }
-      }
-      return fired;
-    },
-  };
+  return { push(buf) { let fired = false; for (let i = 0; i < buf.length; i++) { const x = buf[i], a = Math.abs(x); sum += x * x; if (a > peak) peak = a; if (++n === block) { if (onBlock(Math.sqrt(sum / n), peak)) fired = true; sum = 0; n = 0; peak = 0; } } return fired; } };
 }
 let chimeCtx = null;
 function chime() {
@@ -580,8 +619,7 @@ function chime() {
     chimeCtx = chimeCtx || new (window.AudioContext || window.webkitAudioContext)(); chimeCtx.resume();
     const now = chimeCtx.currentTime;
     [[660, 0], [880, 0.14]].forEach(([f, d]) => {
-      const o = chimeCtx.createOscillator(), g = chimeCtx.createGain();
-      o.type = 'sine'; o.frequency.value = f;
+      const o = chimeCtx.createOscillator(), g = chimeCtx.createGain(); o.type = 'sine'; o.frequency.value = f;
       g.gain.setValueAtTime(0.0001, now + d); g.gain.exponentialRampToValueAtTime(0.16, now + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, now + d + 0.22);
       o.connect(g).connect(chimeCtx.destination); o.start(now + d); o.stop(now + d + 0.25);
     });
@@ -589,14 +627,10 @@ function chime() {
 }
 
 // ---------- Hands-free: standby listening for "Bolo" ----------
-D.tapToEnable = ['Tap to turn on hands-free', 'हैंड्स-फ़्री चालू करने के लिए दबाइए', 'హ్యాండ్స్-ఫ్రీ ఆన్ చేయడానికి నొక్కండి'];
-const WAKE_WORDS = new Set(['bolo', 'bollo', 'bolu', 'बोलो', 'బోలో', 'போலோ', 'بولو', 'বোলো', 'ಬೋಲೋ', 'ബോലോ']);
+const WAKE_WORDS = new Set(['bolo', 'bollo', 'bolu', 'बोलो', 'బోలో', 'போலோ', 'بولو', 'বোলো', 'ಬೋಲೋ', 'ബോലോ', 'બોલો', 'ਬੋਲੋ', 'ବୋଲୋ']);
 const Standby = {
   on: store.get('standby', true), held: 0, sr: null, ctx: null, stream: null, starts: [], unsupported: false, needsTap: false,
-  async enable() {
-    this.on = true; store.set('standby', true); this.unsupported = false; this.starts = [];
-    await this.ensureAudio(); this.startSR(); renderStandby();
-  },
+  async enable() { this.on = true; store.set('standby', true); this.unsupported = false; this.starts = []; await this.ensureAudio(); this.startSR(); renderStandby(); },
   disable() { this.on = false; store.set('standby', false); this.stopSR(); this.stopAudio(); renderStandby(); },
   async ensureAudio() {
     if (this.stream) { this.ctx.resume().catch(() => {}); return true; }
@@ -606,23 +640,22 @@ const Standby = {
     const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     this.src = ctx.createMediaStreamSource(this.stream); this.proc = ctx.createScriptProcessor(2048, 1, 1);
     const det = ClapDetector(ctx.sampleRate);
-    this.proc.onaudioprocess = (e) => { if (!this.on || this.held || Rec.active || Mic.busy) return; if (det.push(e.inputBuffer.getChannelData(0))) this.wake('clap'); };
+    this.proc.onaudioprocess = (e) => { if (!this.on || this.held || Rec.active || Mic.busy) return; if (det.push(e.inputBuffer.getChannelData(0))) this.wake(); };
     this.src.connect(this.proc); this.proc.connect(ctx.destination); ctx.resume().catch(() => {});
     return true;
   },
   stopAudio() {
     if (!this.stream) return;
     this.proc.onaudioprocess = null; this.src.disconnect(); this.proc.disconnect();
-    this.stream.getTracks().forEach((t) => t.stop()); this.ctx.close().catch(() => {}); this.stream = this.ctx = null;
+    this.stream.getTracks().forEach((x) => x.stop()); this.ctx.close().catch(() => {}); this.stream = this.ctx = null;
   },
   startSR() {
     if (!SR || !this.on || this.held || Rec.active || Mic.busy || this.sr || this.unsupported || this.needsTap || !state.userLang) return;
     const r = new SR(), t0 = Date.now();
-    r.lang = LANGS[state.userLang] || 'en-IN'; r.continuous = true; r.interimResults = true;
+    r.lang = LANGS[state.userLang].sr; r.continuous = true; r.interimResults = true;
     r.onresult = (e) => {
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        const words = e.results[i][0].transcript.toLowerCase().split(/[\s,.!?।؟"“”]+/);
-        if (words.some((w) => WAKE_WORDS.has(w))) return this.wake('word');
+        if (e.results[i][0].transcript.toLowerCase().split(/[\s,.!?।؟"“”]+/).some((w) => WAKE_WORDS.has(w))) return this.wake();
       }
     };
     r.onerror = (e) => {
@@ -645,123 +678,106 @@ const Standby = {
   wake() {
     if (!this.on || this.held || Rec.active || Mic.busy || !$('welcome').hidden || !$('personSheet').hidden) return;
     this.hold();
-    if (state.screen !== 'speak') show('speak');
+    if (state.screen !== 'bolo') show('bolo');
     chime();
-    setTimeout(() => { this.release(); micStart('speak', { voice: true }); }, 380); // start after the chime so it isn't recorded
+    setTimeout(() => { this.release(); micStart({ voice: true }); }, 380); // start after the chime so it isn't recorded
   },
 };
 function renderStandby() {
   const b = $('standbyBtn'), live = !!SR && Standby.on && !Standby.needsTap && !Standby.unsupported;
   b.classList.toggle('on', live); b.classList.toggle('awake', live && Standby.held > 0); b.setAttribute('aria-pressed', String(live));
-  $('standbyText').innerHTML = !SR || Standby.unsupported ? 'Hands-free not available here' : Standby.on && Standby.needsTap ? L('tapToEnable') : Standby.on ? L('listeningFor') : L('standbyPaused');
+  $('standbyText').textContent = !SR || Standby.unsupported ? '—' : Standby.on && Standby.needsTap ? t('tapToEnable') : Standby.on ? t('listeningFor') : t('handsOff');
 }
-
-// ---------- Hands-free: Bolo speaks back ----------
-function reply(text, { lang, listen = false, then } = {}) {
-  const box = $('boloSays'); box.hidden = !text; box.textContent = text || '';
-  loadVoices();
-  const v = text && window.speechSynthesis && voiceFor(lang || state.userLang);
-  const after = () => { if (then) then(); if (listen) listenAgain(); };
-  if (v) talk(text, v, 0.95, after);
-  else if (listen || then) { Standby.hold(); setTimeout(() => { Standby.release(); after(); }, 1400); } // no voice on device: text only
-}
-function replyKey(key, vars, opts = {}) { const t = T(key, vars); reply(t.sub || t.en, { ...opts, lang: t.sub ? state.userLang : 'English' }); }
-function listenAgain(mode = 'speak') { chime(); setTimeout(() => micStart(mode, { voice: true }), 380); }
 
 // ---------- Hands-free: commands ----------
-const REL_WORDS = ['son-in-law', 'son in law', 'daughter-in-law', 'daughter in law', 'teacher', 'friend', 'daughter', 'son', 'neighbour', 'neighbor', 'sister', 'brother', 'mother', 'father', 'doctor'];
-const LANG_WORDS = { 'तमिल': 'Tamil', 'हिंदी': 'Hindi', 'हिन्दी': 'Hindi', 'तेलुगु': 'Telugu', 'उर्दू': 'Urdu', 'बंगाली': 'Bengali', 'कन्नड़': 'Kannada', 'मलयालम': 'Malayalam', 'मराठी': 'Marathi', 'अंग्रेज़ी': 'English', 'इंग्लिश': 'English',
-  'తమిళం': 'Tamil', 'హిందీ': 'Hindi', 'తెలుగు': 'Telugu', 'ఉర్దూ': 'Urdu', 'ఇంగ్లీష్': 'English', 'కన్నడ': 'Kannada', 'మలయాళం': 'Malayalam', 'బెంగాలీ': 'Bengali', 'మరాఠీ': 'Marathi' };
-const findPersonIn = (t) => state.people.find((p) => { const n = simple(p.name).split(' ')[0]; return n && t.includes(' ' + n + ' '); });
-// Small on-device parser: used without a key (Sample mode), and for quick yes/no/cancel with a key.
+const REL_WORDS = ['son-in-law', 'son in law', 'daughter-in-law', 'daughter in law', 'teacher', 'friend', 'daughter', 'son', 'neighbour', 'neighbor', 'sister', 'brother', 'mother', 'father'];
+const findPersonIn = (tx) => data().people.find((p) => { const n = simple(p.name).split(' ')[0]; return n && tx.includes(' ' + n + ' '); });
+// Small on-device parser: quick yes/no/cancel with a key; and the whole voice flow without one.
 function localIntent(text) {
-  const t = ' ' + text.toLowerCase().replace(/[.,!?।؟"“”]/g, ' ').replace(/\s+/g, ' ').trim() + ' ', has = (re) => re.test(t);
-  if (has(/ (stop listening|so jao|सो जाओ|సో జావో|నిద్రపో) /)) return { intent: 'standby_off' };
+  const tx = ' ' + text.toLowerCase().replace(/[.,!?।؟"“”]/g, ' ').replace(/\s+/g, ' ').trim() + ' ', has = (re) => re.test(tx);
+  if (has(/ (stop listening|so jao|सो जाओ|turn off hey bolo|నిద్రపో) /)) return { intent: 'wake_off' };
   if (state.pending) {
-    if (has(/ (yes|yeah|haan|han|haa|ha|ji|haanji|avunu|avnu|sare|ok|okay|हाँ|हां|हा|जी|हाँजी|అవును|సరే|ఓకే|ஆமா|ஆம்|சரி|ہاں|جی|হ্যাঁ|ಹೌದು|അതെ|होय) /)) return { intent: 'confirm_yes' };
-    if (has(/ (no|nahi|nahin|nako|vaddu|नहीं|नही|ना|నో|వద్దు|కాదు|இல்லை|வேண்டாம்|نہیں|না|ಬೇಡ|വേണ്ട|नको) /)) return { intent: 'confirm_no' };
+    if (has(/ (yes|yeah|haan|han|haa|ha|ji|haanji|avunu|avnu|sare|ok|okay|हाँ|हां|हा|जी|हाँजी|అవును|సరే|ఓకే|ஆமா|ஆம்|சரி|ہاں|جی|হ্যাঁ|ಹೌದು|അതെ|होय|نعم|હા|ਹਾਂ) /)) return { intent: 'confirm_yes' };
+    if (has(/ (no|nahi|nahin|nako|vaddu|नहीं|नही|ना|నో|వద్దు|కాదు|இல்லை|வேண்டாம்|نہیں|না|ಬೇಡ|വേണ്ട|नको|لا|ના|ਨਹੀਂ) /)) return { intent: 'confirm_no' };
   }
-  if (has(/ (cancel|chhodo|chodo|छोड़ो|छोडो|रद्द|వదిలేయ్|వదిలేయి|రద్దు) /)) return { intent: 'cancel' };
+  if (has(/ (cancel|chhodo|chodo|छोड़ो|छोडो|रद्द|వదిలేయ్|రద్దు) /)) return { intent: 'cancel' };
   if (has(/ (help|what can i say|madad|मदद|సహాయం|உதவி|مدد) /)) return { intent: 'help' };
-  if (has(/ (favou?rite|pasandida|पसंदीदा|ఇష్టమైన|ఫేవరెట్|फेवरेट) /)) {
-    const p = findPersonIn(t); if (!p) return null;
-    return { intent: has(/ (not|remove|un|nahi|हटाओ) /) ? 'unfavourite' : 'favourite', params: { person: p.name } };
-  }
+  if (has(/ (lesson|paath|पाठ|పాఠం|பாடம்|سبق) /)) return { intent: 'make_lesson' };
+  if (has(/ (favou?rite|pasandida|पसंदीदा|ఇష్టమైన|फेवरेट) /)) { const p = findPersonIn(tx); if (p) return { intent: has(/ (not|remove|un|nahi|हटाओ) /) ? 'unfavourite' : 'favourite', params: { person: p.name } }; }
   if (has(/ (send|bhej|bhejo|भेज|भेजो|పంపు|పంపించు|அனுப்பு|بھیج|بھیجو|পাঠাও|ಕಳುಹಿಸು|पाठव) /)) return { intent: 'send', needsConfirm: true };
-  if (has(/ (practi[cs]e|abhyas|अभ्यास|సాధన|பயிற்சி|مشق) /) && !has(/ (list|सूची|జాబితా) /)) return { intent: 'practise' };
   if (has(/ (again|repeat|phir se|phirse|dobara|फिर|दोबारा|మళ్ళీ|మళ్లీ|மீண்டும்|دوبارہ|پھر) /)) return { intent: 'hear_again' };
-  if (has(/ (practice list|अभ्यास सूची|సాధన జాబితా) /)) return { intent: 'go_to', params: { screen: 'practice' } };
+  if (has(/ (learn|सीखें|నేర్చుకో|கற்க|سیکھ) /)) return { intent: 'go_to', params: { screen: 'learn' } };
   if (has(/ (people|लोग|వ్యక్తులు) /)) return { intent: 'go_to', params: { screen: 'people' } };
   if (has(/ (settings|सेटिंग|సెట్టింగ్స్) /)) return { intent: 'go_to', params: { screen: 'settings' } };
-  const m = t.match(/ (?:add|jodo|जोड़ो|जोडो|చేర్చు) ([^\s]+)/) || t.match(/ ([^\s]+) (?:को )?(?:जोड़ो|जोडो|jodo|ని చేర్చు)/);
+  const m = tx.match(/ (?:add|jodo|जोड़ो|जोडो|చేర్చు) ([^\s]+)/) || tx.match(/ ([^\s]+) (?:को )?(?:जोड़ो|जोडो|jodo)/);
   if (m) {
     const name = m[1].replace(/^\p{Ll}/u, (c) => c.toUpperCase());
-    const lang = Object.keys(LANGS).find((l) => t.includes(' ' + l.toLowerCase() + ' ')) || Object.entries(LANG_WORDS).find(([w]) => t.includes(w))?.[1];
-    return { intent: 'add_person', params: { name, relationship: REL_WORDS.find((r) => t.includes(' ' + r + ' ')) || '', lang: lang || '', tone: ['formal', 'respectful', 'casual'].find((x) => t.includes(' ' + x + ' ')) || '', number: (t.match(/\d[\d ]{6,}\d/) || [''])[0].replace(/\D/g, '') } };
+    const lang = Object.keys(LANGS).find((l) => tx.includes(' ' + l.toLowerCase() + ' '));
+    return { intent: 'add_person', params: { name, relationship: REL_WORDS.find((r) => tx.includes(' ' + r + ' ')) || '', lang: lang || '', tone: TONES.find((x) => tx.includes(' ' + x + ' ')) || '' } };
   }
   return null;
 }
 const pendingText = () => (state.pending ? `${state.pending.intent.replace('_', ' ')} ${state.pending.params?.person || state.pending.params?.name || ''}`.trim() : '');
 async function handleVoice(r) {
   const text = (r.transcript || '').trim();
-  if (!text) { if (state.keySet) return compose(r); return replyKey('needsKey'); } // no live text in this browser: treat it as a message
-  let cmd = state.pending || !state.keySet || text.split(/\s+/).length <= 4 ? localIntent(text) : null;
-  if (!cmd && state.keySet) {
+  let cmd = text && (state.pending || !hasKey() || state.sample || text.split(/\s+/).length <= 4) ? localIntent(text) : null;
+  if (!cmd && hasKey() && !state.sample) {
     try {
-      cmd = await api('/api/command', { text, userLang: state.userLang, screen: state.screen, pending: pendingText(),
-        people: state.people.map((p) => ({ name: p.name, relationship: p.relationship, lang: p.lang, tone: p.respect, favourite: !!p.favourite })) });
-    } catch (e) { return reply(e.message); }
+      const body = { userLang: state.userLang, screen: state.screen, pending: pendingText(), people: data().people.map((p) => ({ name: p.name, relationship: p.relationship, lang: p.lang, tone: p.respect, favourite: !!p.favourite })) };
+      if (usable(text)) body.text = text; else body.audio = r.audio(); // little or no transcript: let Gemini listen
+      cmd = await api('/api/command', body);
+    } catch (e) { return say(errText(e)); }
   }
-  if (!cmd) return replyKey('needsKey');
+  if (!cmd) { if (state.sample) return composeFrom(r); return sayKey(hasKey() ? 'tryAgain' : 'needsKeyVoice'); }
   if (cmd.intent === 'compose') {
-    const p = cmd.params && cmd.params.person && matchPerson(cmd.params.person);
-    if (p) selectPerson(p);
-    else if (!selectedPerson() && !state.toLang) return replyKey('whoFor', {}, { listen: true });
-    await compose(r);
-    if (state.current && !$('result').hidden) reply(cmd.say || '');
+    const p = cmd.params || {}, who = p.person ? matchPerson(p.person) : null;
+    if (!who && p.person && p.isNew) { // someone new: ask before saving them
+      const np = { name: p.person, relationship: p.relationship || 'friend', lang: LANGS[p.lang] ? p.lang : state.toLang, respect: 'respectful' };
+      state.pending = { intent: 'save_new', params: np, message: p.message || text, rec: r };
+      return sayKey('confirmNew', { name: np.name, rel: np.relationship, lang: np.lang }, { listen: true });
+    }
+    if (who) selectPerson(who);
+    await composeFrom(r, p.message || text);
+    if (state.current && !$('result').hidden) sayKey('ready', { name: state.current.person ? state.current.person.name : state.toLang }, { silent: false });
     return;
   }
   return runIntent(cmd);
 }
-function refreshPeople() { renderChips(); if (state.screen === 'people') renderPeople(); }
 function runIntent(cmd, confirmed = false) {
   const p = cmd.params || {}, who = p.person ? matchPerson(p.person) : null;
-  // Use Gemini's reply unless it came back in Latin letters for a non-English speaker (her voice would read it badly).
   const latinOnly = (s) => /^[\x20-\x7E’‘“”]+$/.test(s || '');
-  const done = (key, vars) => (!confirmed && cmd.say && !(state.userLang !== 'English' && latinOnly(cmd.say)) ? reply(cmd.say) : replyKey(key, vars));
-  const ask = (key, vars) => { state.pending = cmd; replyKey(key, vars, { listen: true }); };
-  const noPerson = () => replyKey('noPerson', { name: p.person || p.name || '' });
+  const done = (key, vars) => (!confirmed && cmd.say && !(state.userLang !== 'English' && latinOnly(cmd.say)) ? say(cmd.say) : sayKey(key, vars));
+  const ask = (key, vars) => { state.pending = cmd; sayKey(key, vars, { listen: true }); };
+  const noPerson = () => sayKey('noPerson', { name: p.person || p.name || '' });
   switch (cmd.intent) {
-    case 'standby_off': replyKey('standbyOff'); return Standby.disable();
-    case 'confirm_yes': { const pend = state.pending; state.pending = null; return pend ? runIntent(pend, true) : replyKey('tryAgain'); }
-    case 'confirm_no': case 'cancel': state.pending = null; return replyKey('doneCancel');
-    case 'help': show('speak'); return replyKey('helpSay');
-    case 'go_to': show(['speak', 'people', 'practice', 'settings'].includes(p.screen) ? p.screen : 'speak'); return reply(cmd.say || '');
-    case 'hear_again': return state.current ? speak(state.current.res.line, state.current.toLang, $('ttsMsg')) : replyKey('noMessage');
-    case 'practise': {
-      if (!state.current) return replyKey('noMessage');
-      const c = state.current; startPractise({ line: c.res.line, say: c.res.sayItLikeThis, lang: c.toLang });
-      return reply(cmd.say || '', { then: () => listenAgain('practise') });
+    case 'wake_off': sayKey('wakeOff'); return Standby.disable();
+    case 'confirm_yes': { const pend = state.pending; state.pending = null; return pend ? runIntent(pend, true) : sayKey('tryAgain'); }
+    case 'confirm_no': case 'cancel': {
+      const pend = state.pending; state.pending = null;
+      if (pend && pend.intent === 'save_new' && cmd.intent === 'confirm_no') { state.selected = null; state.toLang = pend.params.lang; renderLangbar(); renderChips(); return composeFrom(pend.rec, pend.message); } // don't save, still write it
+      return sayKey('doneCancel');
     }
+    case 'save_new': { const np = addPerson(p); save(); selectPerson(np); refreshPeople(); return composeFrom(cmd.rec, cmd.message).then(() => { if (state.current) sayKey('ready', { name: np.name }); }); }
+    case 'help': show('bolo'); return sayKey('helpSay');
+    case 'go_to': { const s = { speak: 'bolo', bolo: 'bolo', people: 'people', learn: 'learn', practice: 'learn', settings: 'settings' }[p.screen] || 'bolo'; show(s); return cmd.say ? say(cmd.say) : undefined; }
+    case 'hear_again': return state.current ? speakIn(state.current.res.line, state.current.toLang).then((ok) => { if (!ok) say(t('noVoice', { lang: state.current.toLang })); }) : sayKey('noMessage');
+    case 'make_lesson': { const lang = LANGS[p.lang] ? p.lang : (state.current ? state.current.toLang : state.toLang); if (!hasKey() || state.sample) return sayKey('needsKeyVoice'); show('learn'); return makeLesson(lang); }
     case 'send': {
-      if (!state.current) return replyKey('noMessage');
+      if (!state.current) return sayKey('noMessage');
       if (!confirmed) return ask('confirmSend', { name: state.current.person ? state.current.person.name : state.current.toLang });
       return openWhatsApp();
     }
     case 'delete_person': {
       if (!who) return noPerson();
       if (!confirmed) return ask('confirmDelete', { name: who.name });
-      state.people = state.people.filter((x) => x !== who); if (state.selected === who.id) state.selected = null;
-      save(); refreshPeople(); return replyKey('doneDelete', { name: who.name });
+      data().people = data().people.filter((x) => x !== who); if (state.selected === who.id) state.selected = null;
+      save(); refreshPeople(); return sayKey('doneDelete', { name: who.name });
     }
     case 'add_person': {
-      const name = (p.name || '').trim(); if (!name) return replyKey('tryAgain');
-      const np = { id: 'p' + Date.now(), name, relationship: p.relationship || 'friend', lang: LANGS[p.lang] ? p.lang : state.toLang,
-        respect: ['casual', 'respectful', 'formal'].includes((p.tone || '').toLowerCase()) ? p.tone.toLowerCase() : 'respectful', phone: (p.number || '').replace(/\D/g, ''), favourite: false, example: false };
+      const name = (p.name || '').trim(); if (!name) return sayKey('tryAgain');
+      const np = { name, relationship: p.relationship || 'friend', lang: LANGS[p.lang] ? p.lang : state.toLang, respect: TONES.includes((p.tone || '').toLowerCase()) ? p.tone.toLowerCase() : 'respectful', phone: (p.number || '').replace(/\D/g, '') };
       if (np.phone && !confirmed) return ask('confirmAdd', { name, num: np.phone.split('').join(' ') }); // read the number back first
-      const same = state.people.find((x) => simple(x.name) === simple(name));
-      if (same) Object.assign(same, { ...np, id: same.id, favourite: same.favourite }); else state.people.push(np);
-      save(); refreshPeople(); return replyKey('doneAdd', { name, rel: np.relationship, lang: np.lang }); // exact details, so she can hear what was saved
+      addPerson(np); save(); refreshPeople(); return sayKey('doneAdd', { name, rel: np.relationship, lang: np.lang });
     }
     case 'rename_person': if (!who || !p.newName) return noPerson(); who.name = p.newName; save(); refreshPeople(); return done('doneEdit', { name: who.name });
     case 'edit_person': {
@@ -770,35 +786,30 @@ function runIntent(cmd, confirmed = false) {
       if (f === 'name' && v) who.name = v;
       else if (f === 'relationship' && v) who.relationship = v;
       else if ((f === 'lang' || f === 'language') && LANGS[v]) who.lang = v;
-      else if ((f === 'tone' || f === 'respect') && ['casual', 'respectful', 'formal'].includes(v.toLowerCase())) who.respect = v.toLowerCase();
+      else if ((f === 'tone' || f === 'respect') && TONES.includes(v.toLowerCase())) who.respect = v.toLowerCase();
       else if ((f === 'number' || f === 'phone') && v) who.phone = v.replace(/\D/g, '');
-      else return replyKey('tryAgain');
+      else return sayKey('tryAgain');
       if (state.selected === who.id) selectPerson(who);
       save(); refreshPeople(); return done('doneEdit', { name: who.name });
     }
     case 'favourite': case 'unfavourite':
       if (!who) return noPerson();
       who.favourite = cmd.intent === 'favourite'; save(); refreshPeople(); return done(who.favourite ? 'doneFav' : 'doneUnfav', { name: who.name });
-    case 'set_my_language': if (!LANGS[p.lang]) return replyKey('tryAgain'); setUserLang(p.lang); return done('doneLang', { lang: p.lang });
+    case 'set_my_language': if (!LANGS[p.lang]) return sayKey('tryAgain'); setUserLang(p.lang); return sayKey('doneLang', { lang: p.lang });
     case 'set_their_language':
-      if (!LANGS[p.lang]) return replyKey('tryAgain');
+      if (!LANGS[p.lang]) return sayKey('tryAgain');
       state.toLang = p.lang; if (selectedPerson() && selectedPerson().lang !== p.lang) state.selected = null;
       save(); renderLangbar(); renderChips(); return done('doneLang', { lang: p.lang });
-    default: return cmd.say ? reply(cmd.say) : replyKey(state.keySet ? 'tryAgain' : 'needsKey');
+    default: return cmd.say && !(state.userLang !== 'English' && latinOnly(cmd.say)) ? say(cmd.say) : sayKey('tryAgain');
   }
 }
-// Browsers usually block opening another app without a tap, so fall back to a big green button.
+// Browsers usually block opening another app without a tap, so fall back to the big Send button.
 function openWhatsApp() {
-  replyKey('opening');
+  sayKey('opening', {}, { silent: true });
   let win = null;
   try { win = window.open($('waBtn').href, '_blank'); if (win) win.opener = null; } catch { /* blocked */ }
-  setTimeout(() => {
-    if (!win || win.closed) { $('waBtn').classList.add('pulse'); $('waBtn').scrollIntoView({ block: 'center' }); $('waBtn').focus(); replyKey('tapGreen'); }
-  }, 1500);
-}
-function renderHelp() {
-  const i = IDX[state.userLang];
-  $('helpList').innerHTML = HELP.map((r) => `<li>${esc(r[0])}${i ? `<span class="sub">${esc(r[i])}</span>` : ''}</li>`).join('');
+  if (win) { markSent(); return; }
+  setTimeout(() => { $('waBtn').classList.add('pulse'); $('waBtn').scrollIntoView({ block: 'center' }); $('waBtn').focus(); sayKey('tapSend'); }, 300);
 }
 
 // ---------- Browser check: voice features need Chrome or Edge ----------
@@ -811,98 +822,105 @@ function browserInfo() {
 }
 function showBrowserWarn(srFailed = false) {
   const b = browserInfo(); let msg = '';
-  if (!window.isSecureContext) msg = `The microphone only works on http://localhost:3000 or an https:// address. Open Bolo from there.`;
+  if (!window.isSecureContext) msg = 'The microphone only works on http://localhost:3000 or an https:// address. Open Bolo from there.';
   else if (!b.ok || srFailed) msg = `Bolo’s voice features (live text, “Hey Bolo”, voice commands) work in Google Chrome or Microsoft Edge. You’re using ${b.name}, so they may not work here. Open ${location.origin} in Chrome or Edge.`;
   try { if (!msg || sessionStorage.getItem('bolo.warnClosed') === msg) return; } catch { /* ignore */ }
   $('browserWarnText').textContent = msg; $('browserWarn').hidden = false;
 }
 
+// ---------- Welcome + language ----------
+function showWelcome() {
+  $('welcomeLangs').innerHTML = Object.keys(LANGS).map((l) => `<button class="lang-btn" data-welcome="${l}" lang="${code(l)}" dir="auto"><b>${LANGS[l].native}</b><span>${l}</span></button>`).join('');
+  $('welcome').hidden = false;
+}
+function setUserLang(l) {
+  state.userLang = l;
+  if (state.toLang === l && !state.selected) state.toLang = l === 'English' ? 'Hindi' : 'English';
+  save(); applyLang(); renderLangbar(); $('boloSays').hidden = true;
+  if (state.screen === 'settings') renderSettings(); if (state.screen === 'bolo') renderSent();
+  Standby.stopSR(); Standby.startSR(); // listen for "Bolo" in the new language
+}
+function askNotify() { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch { /* ignore */ } }
+
 // ---------- Wiring ----------
 function init() {
-  renderLabels();
+  applyLang();
   if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
 
   document.body.addEventListener('click', (e) => {
-    const t = e.target;
-    const go = t.closest('[data-go]'); if (go) return show(go.dataset.go);
-    const chip = t.closest('[data-chip]');
-    if (chip) { const p = personById(chip.dataset.chip); return selectPerson(state.selected === p.id ? null : p); }
-    if (t.closest('[data-add]')) return openSheet(null);
-    const wl = t.closest('[data-welcome]'); if (wl) { setUserLang(wl.dataset.welcome); $('welcome').hidden = true; renderSpeak(); if (Standby.on) Standby.enable(); return; }
-    const fav = t.closest('[data-fav]'); if (fav) { const p = personById(fav.dataset.fav); p.favourite = !p.favourite; save(); return refreshPeople(); }
-    const ed = t.closest('[data-edit]'); if (ed) return openSheet(personById(ed.dataset.edit));
-    const del = t.closest('[data-del]');
-    if (del) {
-      const p = personById(del.dataset.del);
-      if (p && confirm(`Remove ${p.name} from your people?`)) { state.people = state.people.filter((x) => x !== p); if (state.selected === p.id) state.selected = null; save(); renderPeople(); }
-      return;
-    }
-    const hear = t.closest('[data-hear]'); if (hear) return speak(state.practice[hear.dataset.lang][hear.dataset.hear].text, hear.dataset.lang, $('listMsg'));
-    const prac = t.closest('[data-prac]');
-    if (prac) { const e2 = state.practice[prac.dataset.lang][prac.dataset.prac]; return startPractise({ line: e2.text, say: '', lang: prac.dataset.lang, fromList: true }); }
+    const x = e.target;
+    const go = x.closest('[data-go]'); if (go) return show(go.dataset.go);
+    const chip = x.closest('[data-chip]'); if (chip) { const p = personById(chip.dataset.chip); return selectPerson(state.selected === p.id ? null : p); }
+    if (x.closest('[data-add]')) return openSheet(null);
+    const per = x.closest('[data-person]'); if (per) return openSheet(personById(per.dataset.person));
+    const wl = x.closest('[data-welcome]'); if (wl) { setUserLang(wl.dataset.welcome); $('welcome').hidden = true; show('bolo'); if (Standby.on) { Standby.enable(); askNotify(); } return; }
+    const sent = x.closest('[data-sent]'); if (sent) return reopenSent(sent.dataset.sent);
+    const les = x.closest('[data-lesson]'); if (les) return openLesson(les.dataset.lesson);
+    const mk = x.closest('[data-make]'); if (mk) return makeLesson(mk.dataset.make);
+    const st = x.closest('[data-step]'); if (st && state.lesson) { state.lesson.step = st.dataset.step; state.lesson.answered = false; renderLesson(); if (st.dataset.step === 'recall') speakMeaning(curLesson().phrases[state.lesson.idx]); return; }
   });
 
   $('fromLang').addEventListener('change', (e) => setUserLang(e.target.value));
   $('toLang').addEventListener('change', (e) => { state.toLang = e.target.value; const p = selectedPerson(); if (p && p.lang !== state.toLang) state.selected = null; save(); renderChips(); });
-  $('swapBtn').addEventListener('click', () => { [state.userLang, state.toLang] = [state.toLang, state.userLang]; state.selected = null; save(); renderLabels(); renderLangbar(); renderChips(); });
-  $('setLang').addEventListener('change', (e) => { setUserLang(e.target.value); renderSettings(); });
-
-  $('mic').addEventListener('click', () => micToggle('speak'));
-  $('prMic').addEventListener('click', () => micToggle('practise'));
+  $('swapBtn').addEventListener('click', () => { const from = state.userLang; state.selected = null; setUserLang(state.toLang); state.toLang = from; save(); renderLangbar(); renderChips(); });
+  $('mic').addEventListener('click', () => (Rec.active || Mic.busy ? micStop() : micStart()));
   // Hold Space to talk (when no text field is focused); release to stop.
   const typing = (el) => el && (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.isContentEditable);
   let spaceHeld = false;
   document.addEventListener('keydown', (e) => {
-    if (e.code !== 'Space' || typing(e.target) || !$('personSheet').hidden || !$('welcome').hidden) return;
-    const mode = state.screen === 'speak' ? 'speak' : state.screen === 'practise' ? 'practise' : null; if (!mode) return;
+    if (e.code !== 'Space' || typing(e.target) || !$('personSheet').hidden || !$('welcome').hidden || state.screen !== 'bolo') return;
     e.preventDefault();
-    if (e.repeat || spaceHeld || Rec.active || Mic.busy || $(CFG[mode].btn).disabled) return;
-    spaceHeld = true; micStart(mode);
+    if (e.repeat || spaceHeld || Rec.active || Mic.busy || $('mic').disabled) return;
+    spaceHeld = true; micStart();
   });
-  document.addEventListener('keyup', (e) => {
-    if (e.code !== 'Space' || !spaceHeld) return;
-    e.preventDefault(); spaceHeld = false; micStop(Mic.mode);
-  });
+  document.addEventListener('keyup', (e) => { if (e.code === 'Space' && spaceHeld) { e.preventDefault(); spaceHeld = false; micStop(); } });
 
-  $('hearBtn').addEventListener('click', () => speak(state.current.res.line, state.current.toLang, $('ttsMsg')));
-  $('practiseBtn').addEventListener('click', () => { const c = state.current; startPractise({ line: c.res.line, say: c.res.sayItLikeThis, lang: c.toLang }); });
+  $('waBtn').addEventListener('click', () => setTimeout(markSent, 0)); // the link opens WhatsApp; then the composer clears
   $('copyBtn').addEventListener('click', async () => {
     const text = state.current.res.line;
     try { await navigator.clipboard.writeText(text); } catch { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-    setMsg($('ttsMsg'), L('copied'), true);
+    setMsg($('resMsg'), t('copied'), true);
   });
-  $('prHear').addEventListener('click', () => speak(state.target.line, state.target.lang, $('prMsg')));
-  $('prBack').addEventListener('click', () => show(state.target && state.target.fromList ? 'practice' : 'speak'));
+  $('detailsBtn').addEventListener('click', () => { const open = $('details').hidden; $('details').hidden = !open; $('detailsBtn').textContent = t(open ? 'hideDetails' : 'details'); $('detailsBtn').setAttribute('aria-expanded', String(open)); });
+  $('hearBtn').addEventListener('click', async () => { const c = state.current; if (!(await speakIn(c.res.line, c.toLang))) setMsg($('resMsg'), t('noVoice', { lang: c.toLang })); });
+  $('retryBtn').addEventListener('click', () => { const f = state.retryFn; setBusy(null); if (f) f(); });
+
+  $('keySave').addEventListener('click', () => saveKey($('keyInput').value, $('keyMsg')));
+  $('trySample').addEventListener('click', enterSample);
+  $('leaveSample').addEventListener('click', leaveSample);
+  $('setKeySave').addEventListener('click', () => saveKey($('setKey').value, $('setKeyMsg')));
+  $('setKeyRemove').addEventListener('click', () => { state.userKey = ''; store.set('geminiKey', ''); renderSettings(); setMsg($('setKeyMsg'), ''); });
+  $('setLang').addEventListener('change', (e) => setUserLang(e.target.value));
+  $('wakeToggle').addEventListener('click', () => { if (Standby.on) Standby.disable(); else { Standby.enable(); askNotify(); } renderSettings(); });
+
+  $('lsListen').addEventListener('click', lessonListen);
+  $('lsMic').addEventListener('click', lessonTry);
+  $('lsNext').addEventListener('click', lessonNext);
 
   $('personForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const old = personById($('pId').value);
-    const p = { id: old ? old.id : 'p' + Date.now(), name: $('pName').value.trim(), relationship: $('pRel').value.trim(), lang: $('pLang').value, respect: $('pTone').value, phone: $('pPhone').value.replace(/\D/g, ''), example: false };
-    if (!p.name || !p.relationship) return;
-    if (old) Object.assign(old, p); else state.people.push(p);
+    const np = { name: $('pName').value.trim(), relationship: $('pRel').value.trim(), lang: $('pLang').value, respect: $('pTone').value, phone: $('pPhone').value.replace(/\D/g, ''), favourite: $('pFav').checked };
+    if (!np.name || !np.relationship) return;
+    const p = old ? Object.assign(old, np) : addPerson(np);
     save(); $('personSheet').hidden = true;
-    if (state.screen === 'speak') selectPerson(old || p); else renderPeople();
+    if (state.screen === 'bolo') selectPerson(p); else refreshPeople();
+  });
+  $('pDelete').addEventListener('click', () => {
+    const p = personById($('pId').value);
+    if (p && confirm(`${t('delete')}: ${p.name}?`)) { data().people = data().people.filter((x) => x !== p); if (state.selected === p.id) state.selected = null; save(); $('personSheet').hidden = true; refreshPeople(); }
   });
   $('pCancel').addEventListener('click', () => { $('personSheet').hidden = true; });
   $('personSheet').addEventListener('click', (e) => { if (e.target === $('personSheet')) $('personSheet').hidden = true; });
   $('clearData').addEventListener('click', () => {
-    if (!confirm('Remove your people, practice list and language from this browser?')) return;
+    if (!confirm(t('clearData') + '?')) return;
     try { Object.keys(localStorage).filter((k) => k.startsWith('bolo.')).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
-    Object.assign(state, { userLang: null, toLang: 'English', tone: 'respectful', people: SEED.map((p) => ({ ...p })), practice: {}, selected: null, current: null, target: null });
-    renderLabels(); renderSettings(); setMsg($('clearMsg'), 'Cleared. Bolo is fresh again.', true); showWelcome();
+    Object.assign(state, { userLang: null, toLang: 'English', real: { people: [], sent: [], lessons: {}, counters: {} }, sample: false, sampleData: null, userKey: '', selected: null, current: null });
+    applyLang(); setMsg($('clearMsg'), t('cleared'), true); showWelcome();
   });
 
-  fetch('/api/status').then((r) => r.json()).then((s) => {
-    state.keySet = !!s.keySet; state.model = s.model || '';
-    $('banner').hidden = state.keySet;
-    $('banner').textContent = 'Gemini key not set — showing a sample. Add GEMINI_API_KEY to use your own voice.';
-    if (state.screen === 'settings') renderSettings();
-  }).catch(() => { $('banner').hidden = false; $('banner').textContent = 'Bolo’s server isn’t reachable, so you’ll see samples.'; });
-
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-
-  // Hands-free standby: pill toggles it; the first tap anywhere unlocks audio (browsers need one gesture).
-  $('standbyBtn').addEventListener('click', () => { if (Standby.on && !Standby.needsTap && !Standby.unsupported) Standby.disable(); else Standby.enable(); });
+  // Hands-free standby: the pill toggles it; the first tap anywhere unlocks audio (browsers need one gesture).
+  $('standbyBtn').addEventListener('click', () => { if (Standby.on && !Standby.needsTap && !Standby.unsupported) Standby.disable(); else { Standby.enable(); askNotify(); } });
   document.addEventListener('pointerdown', (e) => {
     if (e.target.closest('#standbyBtn')) return;
     if (Standby.ctx) Standby.ctx.resume().catch(() => {});
@@ -910,16 +928,21 @@ function init() {
   });
   $('browserWarnClose').addEventListener('click', () => { try { sessionStorage.setItem('bolo.warnClosed', $('browserWarnText').textContent); } catch { /* ignore */ } $('browserWarn').hidden = true; });
   showBrowserWarn();
-  renderStandby();
   if (state.userLang && Standby.on) {
     const go = () => Standby.enable();
     if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'microphone' }).then((p) => (p.state === 'granted' ? go() : (Standby.needsTap = true, renderStandby()))).catch(go);
     else { Standby.needsTap = true; renderStandby(); }
   }
 
-  show('speak');
+  fetch('/api/status').then((r) => r.json()).then((s) => {
+    state.serverKey = !!s.keySet; state.model = s.model || '';
+    if (state.serverKey && state.sample) { state.sample = false; state.sampleData = null; save(); } // live link: never sample
+  }).catch(() => {}).finally(() => { state.statusLoaded = true; if (state.screen === 'bolo') renderBolo(); if (state.screen === 'settings') renderSettings(); });
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  show('bolo');
   if (!state.userLang) showWelcome();
 }
 // Exposed for quick checks in the browser console.
-window.Bolo = { PauseDetector, encodeWav, downsample, matchPerson, state };
+window.Bolo = { state, ClapDetector, encodeWav, downsample, similarity, matchPerson, localIntent, handleVoice, runIntent, composeFrom, markSent, makeLesson };
 init();

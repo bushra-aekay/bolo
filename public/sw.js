@@ -1,5 +1,5 @@
 // Minimal service worker: caches the app shell so Bolo opens like an installed app. API calls always go to the network.
-const CACHE = 'bolo-v2';
+const CACHE = 'bolo-v4';
 const SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/samples.js', '/manifest.json', '/icon.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

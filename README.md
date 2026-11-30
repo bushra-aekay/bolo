@@ -1,8 +1,10 @@
 # Bolo — say it in your language, send it in theirs
 
-Many Indian parents think and speak in one language, but the people in their life need another: the school teacher needs English, the Tamil son-in-law needs Tamil, a Bengali friend needs Bengali. Today they call their son or daughter over to write the message for them. **Bolo** lets them say it in their own language, get the right line in the other person's language (with the right respect for that relationship), learn to say it themselves, and send it on WhatsApp. Over time they need help less.
+**Bolo writes your message in their language. You speak naturally in yours; Bolo knows who you're talking to and gets it ready to send on WhatsApp.**
 
-Voice tools usually clean away the pauses and stumbles. Bolo keeps them: the places where you hesitate are the words you need to practise.
+Many Indian parents think and speak in one language, but the people in their life need another: the school teacher needs English, the Tamil son-in-law needs Tamil, the Bengali neighbour needs Bengali. Today they call their son or daughter over to write the message. With Bolo they say it themselves, in their own words, and send it. Over time Bolo turns the messages they send into small lessons, so they need help less.
+
+Bolo is a **web app** (works in Chrome or Edge on a phone or computer, and installs to the Android home screen). A desktop app and a phone keyboard are future versions.
 
 ## Run
 
@@ -10,76 +12,48 @@ Voice tools usually clean away the pauses and stumbles. Bolo keeps them: the pla
 docker compose up
 ```
 
-Then open **http://localhost:3000 in Chrome** (or Edge). The mic only works on `localhost` or HTTPS; a bare IP over http will not get mic access.
+Open **http://localhost:3000 in Chrome** (or Edge). The microphone only works on `localhost` or `https://`.
 
 Without Docker: `node server.js` (Node 22, no `npm install`, no dependencies). It reads `.env` too.
 
-## No key needed to start (Sample mode)
+## Keys: three ways
 
-With no `.env` and no key, the app still starts and shows the Speak screen with the banner *"Gemini key not set — showing a sample."* On first launch it asks which language you speak (nothing is assumed). In Sample mode:
+1. **Server key** (the live link, or your own machine): copy `.env.example` to `.env` and set `GEMINI_API_KEY`, or set it as an environment variable on the host. Visitors never see a key screen.
+2. **Her own key in the app:** with no server key, Bolo opens on a calm "Bolo needs a Gemini key to translate" card. Paste a key (free at aistudio.google.com) and press Save. It is stored only in that browser, sent only to Bolo's own server in an `X-Gemini-Key` header, and never logged. It can be changed or removed in Settings.
+3. **Or try a sample:** the same card has "Or try a sample". Sample mode is clearly labelled and every screen works: sample people (Karthik, Ms. Rao, Ayesha, Bela), sample sent messages, a sample message card when you speak, and one ready-made lesson each in Tamil, English and Urdu. "Add key" in the banner leaves Sample mode.
 
-- The mic, live transcript, voice-level ring and on-device pause detection run for real.
-- The live translation line says *"Translation needs a Gemini key — showing a sample after you stop."*
-- Compose and Practise return fixed sample results (Telugu → English for the teacher, Hindi → Tamil for the son-in-law), each labelled **Sample**.
-- Hear it, Copy, Send on WhatsApp and the Practice list all work.
-- If there is no mic at all, the sample is shown anyway.
+Without any key, the interface, language choice, People, live transcript and "Hey Bolo" still work.
 
-## Use your own voice
+## What it does
 
-1. Copy `.env.example` to `.env`.
-2. Put a free Gemini API key from Google AI Studio in `GEMINI_API_KEY`.
-3. Optional: set `GEMINI_MODEL` (blank = `gemini-3.5-flash-lite`: answered in 1–3 s in our tests). If Google says that model is busy, Bolo retries once with `GEMINI_FALLBACK_MODEL` (blank = `gemini-4-hydrogen`).
-4. Restart: `docker compose up`.
+- **Bolo (home) is a composer.** Language bar *I speak → They read* (13 languages: English, Hindi, Bengali, Telugu, Marathi, Tamil, Urdu, Gujarati, Kannada, Malayalam, Odia, Punjabi, Arabic). People chips (favourites first, then recent). Speak: your words appear live, the translation appears underneath and updates as you talk. When you stop, a message card shows the message, *For Bela · Tamil*, **Send on WhatsApp** and **Copy**; *Details* shows how to say it in your own script, the meaning back in your language, the tone used, and Hear it. After sending, the composer clears at once: speak → send → speak → send. A *Sent today* list sits underneath; tap one to reopen or resend.
+- **People:** name, relationship, language, tone (casual / respectful / formal), optional WhatsApp number (`https://wa.me/<number>?text=…`, or `https://wa.me/?text=…` to pick the chat), favourite star, and the messages sent to them.
+- **Learn:** after every 5 messages sent in one language (or "make a lesson"), Bolo makes one lesson of 5–8 short phrases taken from *her own messages*. Each phrase: **Listen**, **Say it** (browser speech recognition, compared on the device: ✓ or "almost, listen again"), **Recall** (Bolo says the meaning; she says it in the other language). A phrase is learned after 2 correct tries and comes back for review after 1, 3 and 7 days. No Gemini call while practising, so no waiting.
+- **The whole interface follows "I speak".** Hindi, Urdu, Telugu and Tamil are fully translated; Bengali, Marathi, Kannada, Malayalam, Gujarati and Arabic have the main screens translated; anything missing falls back to English. Urdu and Arabic switch to right-to-left. Every script has a proper Noto font.
 
-## How it works
+## Hands-free
 
-- **Language bar:** *I speak* → *They read*, both free choices from Hindi, Telugu, Urdu, Tamil, Bengali, Kannada, Malayalam, Marathi, English, with a swap button. UI labels are in English with Hindi or Telugu underneath when that's your language.
-- **People:** the people you usually text: name, relationship, their language, tone (casual / respectful / formal), optional WhatsApp number. Tapping one sets *They read* and the tone. Picking a person is optional. The list starts empty; add people by voice or tap. Favourites (★) come first.
-- **Live text + live translation:** while you speak, your words appear in your language (browser speech recognition, auto-restarted when Chrome ends a session), and the translation updates underneath (`POST /api/translate-live`, text only, at most one call every 1.5 s). **Live translation needs the Gemini key.**
-- **Final card:** when you stop, the full recording goes to Gemini (`/api/compose`) for the polished line, "Say it like this" in your own script, the meaning back, and a tone note.
-- **Recording length:** up to 3 minutes (a gentle note at 2:45).
+- **Hold Space** to talk on a computer (release to stop).
+- **"Hey Bolo" / "Bolo"** or a **double clap** wakes it (the pill at the top shows standby; tap to pause). A chime plays, Bolo listens, and stops by itself when you go quiet.
+- **Voice commands in any language:** "Karthik ko bolo hum Sunday aayenge"; "Text my neighbour Bela, she speaks Tamil, that her clothes flew into my balcony" (Bolo asks "Save Bela as your neighbour, Tamil?" and then writes it in Tamil); "Add Anita, she speaks Marathi"; "I'll speak in Urdu"; "Make Priya a favourite"; "Change Karthik's tone to formal"; "Say it again"; "Send it" (+ "yes"); "Make a lesson"; "Turn off Hey Bolo".
+- **Bolo answers out loud** in her language and asks before sending or deleting.
+- **Honest limits:** browsers usually block opening WhatsApp without a tap, so after "send it" + "yes" Bolo may ask her to tap *Send on WhatsApp*. Hands-free only listens while Bolo's tab is open (Settings explains this); if a message is ready while Bolo is in a background tab, a browser notification brings it forward. A system-wide hotkey or keyboard is a future version.
+- Voice features need **Chrome or Edge**; Bolo shows a warning in other browsers or when the page isn't on localhost/https.
 
-## Run the whole app by voice
+## Reliability and limits
 
-Once Bolo is open (and the mic was allowed once with a tap), it waits in **standby** — the pill at the top says *Listening for "Bolo"* and pauses it with one tap.
+- **Text first:** live translation and the final message send the transcript text (fast). Audio is sent only when there is no usable transcript.
+- **Models:** `GEMINI_MODEL` if set, else `gemini-3.5-flash`; if a model is unavailable or busy, Bolo tries `gemini-3.5-flash-lite` (and skips a failing model for 5 minutes). 30 s timeout, one retry after 1.5 s, then a calm "Bolo is busy" with a Try again button. Never a raw error.
+- **Rate limits (per IP, per minute):** compose 20, live translation 40 (the app sends at most one every 1.5 s), commands 30, lessons 5 → "Slow down a little, try in a minute." `DAILY_LIMIT` (default 500) caps calls per day on the server's own key.
 
-- **Wake it:** say **"Bolo"** / **"Hey Bolo"** (browser speech recognition in your language, auto-restarted), or **clap twice** (on-device: two short, sharp loudness spikes 250–700 ms apart; talking is sustained sound and is ignored). A soft two-note chime plays and the ring glows; Bolo then takes a command or a message and stops by itself after 2.5 s of quiet.
-- **Commands in any language** (`POST /api/command`, Gemini works out the intent): compose a message ("Karthik ko bolo hum Sunday aayenge"), add / rename / edit / favourite / remove a person, set my language or theirs, "say it again", "let me practise", "send it", "show my practice list", "help", "stop listening" / "Bolo, so jao". Numbers said aloud become digits and Bolo reads them back before saving.
-- **Bolo answers out loud** in your language (and in an `aria-live` region for screen readers). Removing a person and sending ask first: "Send this to Karthik?" — answer "haan" / "yes" / "avunu" or "nahi" / "no" / "vaddu".
-- **It never hears itself:** standby pauses while Bolo is speaking.
-- **Send by voice:** "send it" + "yes" tries to open WhatsApp. Browsers usually block opening another app without a tap, so if it doesn't open within 1.5 s Bolo pulses the big green button and says "Tap the green button to open WhatsApp."
-- **Without a key** a small on-device parser still handles: wake word, double clap, yes/no, send, cancel, practise, say again, favourite <name>, add <name>. Anything else: "That needs a Gemini key."
-- **Honest limits:** standby only runs while Bolo is open in a tab; browsers need one tap before audio (the clap detector and chime) can start; Bolo can't listen from inside other apps.
+## Privacy
 
-**Browser check:** live text, "Hey Bolo" and voice commands need Google Chrome or Microsoft Edge. In any other browser (Firefox, Safari, Brave, Opera, Samsung Internet…), or if speech recognition keeps failing, Bolo shows a warning with the link to open in Chrome. It also warns if the page isn't on localhost or https (the mic is blocked there).
+Her words go to Google Gemini only to write the message, translate live, understand a command, or make a lesson. Live text and "Hey Bolo" use the browser's speech service (in Chrome, Google's). Nothing is stored on Bolo's server, and keys are never logged. People, messages, lessons and her own key stay in her browser; Settings → "Clear my data" removes them.
 
-**Privacy:** standby listening only runs while Bolo is open. It uses the browser's speech service (in Chrome, Google's), and Bolo stores nothing. The pause button at the top stops it any time.
+## Files
 
-## Hands-free touches (honest limits)
-
-- **Hold Space to talk** (when no text box is focused), release to stop, like a dictation hotkey. A true system-wide hotkey or overlay isn't possible from a web page.
-- **Voice commands:** start with the person's name, e.g. "Message Karthik that we'll come on Sunday", "Karthik ko bolo hum Sunday aayenge", "Ms. Rao ki cheppu …". Gemini returns `contactGuess` and `messageOnly`; Bolo switches to that saved person, their language and tone, and drops the command words. Then one big button: **Send to Karthik on WhatsApp**. It's always a tap (browsers block opening apps without one, and she should see the message first); Bolo never auto-sends.
-- **Install it (PWA):** `manifest.json` + a small service worker that caches the app shell. In Chrome on Android, "Add to Home screen" opens Bolo like an app.
-
-| Feature | Needs a key? |
-|---|---|
-| People, settings, Practice list, Hold Space | No |
-| Mic, live transcript, pause detection ("stuck before: …") | No (live text needs Chrome/Edge) |
-| Live translation while you speak | Yes |
-| Voice commands ("Karthik ko bolo…") | Yes (parsed by Gemini) |
-| Hear it (slow) | No (uses the device's voices; if a language voice is missing, Bolo says so) |
-| Send on WhatsApp, Copy | No |
-| Your own words → message (Compose) | Yes (Sample without) |
-| Word-by-word check of your try (Practise) | Yes (Sample without) |
-
-## What runs where
-
-**On the device (browser):** recording; 16 kHz mono WAV encoding (our own encoder); pause detection (RMS energy per 50 ms frame, a pause is ≥ 1.2 s of quiet after speech starts, mapped to the next word heard); the mic ring that moves with your voice level; live transcript (Web Speech API); text-to-speech at rate 0.8; people, language choice and Practice list in `localStorage`; WhatsApp links (`https://wa.me/<number>?text=…`, or `https://wa.me/?text=…` to pick the chat).
-
-**On the server (`server.js`, Node built-ins only):** serves the page and three JSON APIs: `/api/translate-live` (text only), `/api/compose` and `/api/practice` (audio), which call Google Gemini and check the JSON answer. `/api/status` says whether a key is set. Recordings are capped at 3 minutes, bodies over 10 MB are rejected, Gemini calls time out (20 s, or 10 s for live translation) with a friendly message.
-
-**Privacy:** audio and live text are sent only to Gemini, for that one request. Nothing is stored on the server. People and the Practice list stay in your browser; Settings → "Clear my data" deletes them.
+`server.js` (Node built-ins only: static files, `/api/status`, `/api/compose`, `/api/translate-live`, `/api/command`, `/api/lesson`, keys, retries, rate limits) · `public/index.html`, `styles.css`, `app.js`, `samples.js`, `manifest.json`, `sw.js`, `icon.svg` · `DESIGN.md` (design system, deck and video style).
 
 ## Built with
 
-The idea, prompts, build brief and code instructions were dictated with **Wispr Flow** (voice dictation, Hinglish mode where useful) and the code was written with **Claude**.
+The idea, prompts, build briefs and code instructions were dictated with **Wispr Flow** (voice dictation, Hinglish mode where useful), and the code was written with **Claude**.
