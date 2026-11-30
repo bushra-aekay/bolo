@@ -726,7 +726,9 @@ async function handleVoice(r) {
 function refreshPeople() { renderChips(); if (state.screen === 'people') renderPeople(); }
 function runIntent(cmd, confirmed = false) {
   const p = cmd.params || {}, who = p.person ? matchPerson(p.person) : null;
-  const done = (key, vars) => (!confirmed && cmd.say ? reply(cmd.say) : replyKey(key, vars));
+  // Use Gemini's reply unless it came back in Latin letters for a non-English speaker (her voice would read it badly).
+  const latinOnly = (s) => /^[\x20-\x7E’‘“”]+$/.test(s || '');
+  const done = (key, vars) => (!confirmed && cmd.say && !(state.userLang !== 'English' && latinOnly(cmd.say)) ? reply(cmd.say) : replyKey(key, vars));
   const ask = (key, vars) => { state.pending = cmd; replyKey(key, vars, { listen: true }); };
   const noPerson = () => replyKey('noPerson', { name: p.person || p.name || '' });
   switch (cmd.intent) {
@@ -759,7 +761,7 @@ function runIntent(cmd, confirmed = false) {
       if (np.phone && !confirmed) return ask('confirmAdd', { name, num: np.phone.split('').join(' ') }); // read the number back first
       const same = state.people.find((x) => simple(x.name) === simple(name));
       if (same) Object.assign(same, { ...np, id: same.id, favourite: same.favourite }); else state.people.push(np);
-      save(); refreshPeople(); return done('doneAdd', { name, rel: np.relationship, lang: np.lang });
+      save(); refreshPeople(); return replyKey('doneAdd', { name, rel: np.relationship, lang: np.lang }); // exact details, so she can hear what was saved
     }
     case 'rename_person': if (!who || !p.newName) return noPerson(); who.name = p.newName; save(); refreshPeople(); return done('doneEdit', { name: who.name });
     case 'edit_person': {

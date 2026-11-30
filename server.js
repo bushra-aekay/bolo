@@ -10,7 +10,10 @@ const PORT = Number(process.env.PORT) || 3000;
 const RAW_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const KEY = RAW_KEY === 'your-gemini-key-here' ? '' : RAW_KEY; // the .env.example placeholder counts as "not set"
 // Default from the Gemini audio-understanding docs (checked Nov 2026). Override with GEMINI_MODEL.
-const MODEL = (process.env.GEMINI_MODEL || '').trim() || 'gemini-4-hydrogen';
+// Default tested 30 Nov 2026: gemini-3.5-flash-lite answered in 1–3 s (audio + text); gemini-4-hydrogen was slower and often "high demand" (503),
+// so it is the automatic fallback when the main model is busy. Both can be overridden.
+const MODEL = (process.env.GEMINI_MODEL || '').trim() || 'gemini-3.5-flash-lite';
+const FALLBACK_MODEL = (process.env.GEMINI_FALLBACK_MODEL || '').trim() || 'gemini-4-hydrogen';
 // 3 minutes of 16 kHz mono 16-bit WAV is ~5.8 MB, ~7.7 MB as base64; 10 MB leaves room for JSON.
 const MAX_BODY = 10 * 1024 * 1024;
 const GEMINI_TIMEOUT_MS = 20000;
@@ -95,6 +98,8 @@ function commandPrompt(b, people) {
   const list = people.length ? people.map((p) => `${p.name} (${p.relationship}, ${p.lang}, ${p.tone}${p.favourite ? ', favourite' : ''})`).join('; ') : 'none yet';
   return `You control the Bolo app for a user who speaks ${b.userLang}. Map what they said to exactly one intent from the list. ` +
     `Match people only against the given names (allow nicknames and spelling differences). Reply in ${b.userLang}, max 12 words, warm and simple. Return JSON only.\n` +
+    `Write "say" in ${b.userLang}'s own script (e.g. Devanagari for Hindi, Telugu script for Telugu), never in Latin letters unless the language is English. ` +
+    `"say" states what was done as a statement; only needsConfirm intents ask a question.\n` +
     `Intents and params:\n` +
     `compose {person?, message} — she wants to send a message (e.g. "Tell Karthik we'll come Sunday", "Karthik ko bolo…").\n` +
     `add_person {name, relationship, lang, tone, number?}; rename_person {person, newName}; edit_person {person, field, value} (field one of name, relationship, lang, tone, number);\n` +
@@ -104,6 +109,8 @@ function commandPrompt(b, people) {
     `lang values must be one of: ${LANG_NAMES.join(', ')}. tone one of casual, respectful, formal. ` +
     `Numbers said aloud in any language (e.g. "nine eight four…", Hindi or Telugu number words) become digits only, keep a country code if said. ` +
     `For needsConfirm intents, "say" is the yes/no question (e.g. "Send this to Karthik?").\n` +
+    `Put every detail in its own param: for add_person fill name, relationship, lang, tone and number separately; for compose put her message in "message". ` +
+    `Use "field" and "value" only for edit_person. The "person" param must be copied exactly as spelled in the saved people list (Latin letters if listed that way), even if she said it in another script.\n` +
     `Saved people: ${list}. Current screen: ${b.screen}. ` +
     (b.pending ? `Bolo just asked her a yes/no question about: ${b.pending}. Yes-like answers are confirm_yes, no-like answers confirm_no.\n` : '\n') +
     `She said: """${b.text}"""`;
@@ -115,11 +122,51 @@ const COMMAND_SCHEMA = {
   properties: { intent: { type: 'STRING', enum: INTENTS }, params: { type: 'OBJECT', properties: Object.fromEntries(PARAM_KEYS.map((k) => [k, S])) }, say: S, needsConfirm: { type: 'BOOLEAN' } },
   required: ['intent', 'say'],
 };
+// Spoken digits (English, Hindi, Telugu) -> "9876543210", used if the model leaves the number out.
+const DIGIT_WORDS = {};
+[['zero oh shunya sunya शून्य सुन्ना సున్నా', 0], ['one ek एक ఒకటి', 1], ['two do दो రెండు', 2], ['three teen तीन మూడు', 3], ['four char chaar चार నాలుగు', 4],
+  ['five paanch panch पांच पाँच ఐదు', 5], ['six chhe che chah छह छः ఆరు', 6], ['seven saat सात ఏడు', 7], ['eight aath आठ ఎనిమిది', 8], ['nine nau नौ తొమ్మిది', 9]]
+  .forEach(([ws, d]) => ws.split(' ').forEach((w) => { DIGIT_WORDS[w] = String(d); }));
+function spokenNumber(text) {
+  const native = (c) => { const n = c.charCodeAt(0); return n >= 0x966 && n <= 0x96f ? String(n - 0x966) : n >= 0xc66 && n <= 0xc6f ? String(n - 0xc66) : c; };
+  let best = '', run = '';
+  for (const tok of text.toLowerCase().replace(/[०-९౦-౯]/g, native).split(/[\s,.-]+/)) {
+    if (/^\+?\d+$/.test(tok)) run += tok.replace('+', ''); else if (DIGIT_WORDS[tok] !== undefined) run += DIGIT_WORDS[tok];
+    else { if (run.length > best.length) best = run; run = ''; }
+  }
+  if (run.length > best.length) best = run;
+  return best.length >= 7 ? best : '';
+}
+// Language named in the sentence (English, Hindi or Telugu words), used if the model leaves it out.
+const LANG_TEXT = { Hindi: ['hindi', 'हिंदी', 'हिन्दी', 'హిందీ'], Telugu: ['telugu', 'तेलुगु', 'తెలుగు'], Urdu: ['urdu', 'उर्दू', 'ఉర్దూ'], Tamil: ['tamil', 'तमिल', 'తమిళం', 'తమిళ'],
+  Bengali: ['bengali', 'bangla', 'बंगाली', 'బెంగాలీ'], Kannada: ['kannada', 'कन्नड़', 'కన్నడ'], Malayalam: ['malayalam', 'मलयालम', 'మలయాళం'], Marathi: ['marathi', 'मराठी', 'మరాఠీ'],
+  English: ['english', 'अंग्रेज़ी', 'अंग्रेजी', 'इंग्लिश', 'ఇంగ్లీష్'] };
+const langInText = (text) => { const t = text.toLowerCase(); return Object.keys(LANG_TEXT).find((l) => LANG_TEXT[l].some((w) => t.includes(w))) || ''; };
+function fixCommand(out, text) {
+  const p = out.params;
+  // "Karthik's language is Telugu" is an edit of Karthik, not the "They read" setting.
+  if ((out.intent === 'set_their_language') && p.person) { out.intent = 'edit_person'; p.field = 'lang'; p.value = p.lang || langInText(text); delete p.lang; }
+  if (out.intent === 'edit_person' && /lang/i.test(p.field || '') && !LANG_NAMES.includes(p.value)) p.value = langInText(text) || p.value;
+  if ((out.intent === 'add_person' || out.intent === 'set_my_language' || out.intent === 'set_their_language') && !LANG_NAMES.includes(p.lang)) { const l = langInText(text); if (l) p.lang = l; }
+  if ((out.intent === 'add_person' || (out.intent === 'edit_person' && /number|phone/i.test(p.field || ''))) && !p.number && !(p.value && /\d{7}/.test(p.value))) {
+    const num = spokenNumber(text);
+    if (num) { if (out.intent === 'add_person') p.number = num; else p.value = num; }
+  }
+  return out;
+}
 function checkCommand(o) {
   if (!o || typeof o !== 'object') return null;
   const intent = INTENTS.includes(o.intent) ? o.intent : 'unknown';
   const params = {}; const p = o.params && typeof o.params === 'object' ? o.params : {};
   PARAM_KEYS.forEach((k) => { if (typeof p[k] === 'string' && p[k].trim()) params[k] = p[k].trim().slice(0, k === 'message' ? 2000 : 80); });
+  // Smaller models sometimes put a detail in "value": move it where it belongs.
+  if (intent !== 'edit_person' && params.value) {
+    const v = params.value, lang = LANG_NAMES.find((l) => l.toLowerCase() === v.toLowerCase());
+    if (lang && !params.lang) params.lang = lang;
+    else if (/^[\d\s+-]{7,}$/.test(v) && !params.number) params.number = v;
+    else if (intent === 'compose' && !params.message) params.message = v;
+    delete params.value;
+  }
   if (params.number) params.number = params.number.replace(/\D/g, '');
   return { intent, params, say: str(o.say, 300), needsConfirm: intent === 'delete_person' || intent === 'send' || o.needsConfirm === true };
 }
@@ -136,8 +183,17 @@ const PRACTICE_SCHEMA = {
 };
 
 // ---------- Gemini ----------
+// Try the main model; if Google says it is busy (429/500/503), try the fallback model once.
 async function callGemini(prompt, audioB64, schema, timeoutMs = GEMINI_TIMEOUT_MS) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`;
+  try { return await callModel(MODEL, prompt, audioB64, schema, timeoutMs); }
+  catch (e) {
+    if (!e.busy || !FALLBACK_MODEL || FALLBACK_MODEL === MODEL) throw e;
+    console.error(`Gemini ${MODEL} busy, trying ${FALLBACK_MODEL}`);
+    return callModel(FALLBACK_MODEL, prompt, audioB64, schema, timeoutMs);
+  }
+}
+async function callModel(model, prompt, audioB64, schema, timeoutMs) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const parts = audioB64 ? [{ inline_data: { mime_type: 'audio/wav', data: audioB64 } }, { text: prompt }] : [{ text: prompt }];
   const body = {
     contents: [{ role: 'user', parts }],
@@ -155,9 +211,9 @@ async function callGemini(prompt, audioB64, schema, timeoutMs = GEMINI_TIMEOUT_M
   }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
-    console.error('Gemini error', r.status, data.error && data.error.message);
+    console.error('Gemini error', model, r.status, data.error && data.error.message);
     const msg = r.status === 429 ? 'Gemini is busy or the free limit is used up. Please wait a minute.' : (r.status === 400 || r.status === 403) ? 'Gemini rejected the request. Check the key and model name in Settings.' : 'Gemini had a problem. Please try again.';
-    throw Object.assign(new Error(msg), { status: 502 });
+    throw Object.assign(new Error(msg), { status: 502, busy: [429, 500, 503].includes(r.status) });
   }
   const text = (((data.candidates || [])[0] || {}).content || {}).parts?.map((p) => p.text || '').join('') || '';
   try { return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')); }
@@ -195,7 +251,7 @@ async function handleApi(req, res) {
       if (!text) return sendJson(res, 400, { error: 'Please say that again.' });
       const people = (Array.isArray(b.people) ? b.people : []).slice(0, 50).map((p) => ({ name: str(p && p.name, 60), relationship: str(p && p.relationship, 60), lang: str(p && p.lang, 30), tone: str(p && p.tone, 30), favourite: !!(p && p.favourite) })).filter((p) => p.name);
       const out = checkCommand(await callGemini(commandPrompt({ text, userLang: str(b.userLang, 30) || 'Hindi', screen: str(b.screen, 20) || 'speak', pending: str(b.pending, 200) }, people), null, COMMAND_SCHEMA, 10000));
-      return out ? sendJson(res, 200, out) : sendJson(res, 502, { error: 'Please say that again, simply.' });
+      return out ? sendJson(res, 200, fixCommand(out, text)) : sendJson(res, 502, { error: 'Please say that again, simply.' });
     }
     const audio = str(b.audio, MAX_BODY);
     if (!audio) return sendJson(res, 400, { error: 'No recording received. Please try again.' });

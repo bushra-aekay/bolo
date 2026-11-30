@@ -28,7 +28,7 @@ With no `.env` and no key, the app still starts and shows the Speak screen with 
 
 1. Copy `.env.example` to `.env`.
 2. Put a free Gemini API key from Google AI Studio in `GEMINI_API_KEY`.
-3. Optional: set `GEMINI_MODEL` (blank = `gemini-4-hydrogen`, the model used in Google's audio-input docs).
+3. Optional: set `GEMINI_MODEL` (blank = `gemini-3.5-flash-lite`: answered in 1–3 s in our tests). If Google says that model is busy, Bolo retries once with `GEMINI_FALLBACK_MODEL` (blank = `gemini-4-hydrogen`).
 4. Restart: `docker compose up`.
 
 ## How it works
