@@ -74,3 +74,4 @@
 ## After GitHub test (30 Nov 2026)
 - Hear it with no voice for the language: clearer message pointing at the "Say it like this" line in Details, which is highlighted and scrolled into view; the line is hidden when empty.
 - WhatsApp: numbers saved without country code get 91 (10 digits); a leading 0 is dropped; +91 numbers unchanged; no number opens the WhatsApp chat picker.
+- Learn mic: speech-recognition errors (e.g. Brave blocks the Google speech service -> "network") now show "This browser can't listen here, use Chrome or Edge"; silence shows "We didn't catch that"; only a real attempt gets "Let's try that once more". Hear it voices depend on the browser: Edge has Microsoft online voices (incl. Tamil); Chrome/Brave on Windows usually only local English voices.
