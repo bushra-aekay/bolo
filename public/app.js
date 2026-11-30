@@ -65,11 +65,11 @@ const I18N = {
   Arabic: { people: 'الأشخاص', learn: 'تعلّم', settings: 'الإعدادات', iSpeak: 'أنا أتكلم', theyRead: 'هم يقرؤون', sayIt: 'قُلها بلغتك.', sayItSub: 'اختر شخصًا، أو اختر اللغتين وتكلّم.', tapSpeak: 'اضغط للتحدث', listening: 'نستمع…', writing: 'نكتب رسالتك…', forPerson: 'إلى {name} · {lang}', forLang: 'باللغة {lang}', send: 'أرسل عبر واتساب', copy: 'نسخ', copied: 'تم النسخ.', details: 'التفاصيل', hideDetails: 'إخفاء التفاصيل', sayLike: 'قُلها هكذا', meaning: 'المعنى', tone: 'النبرة', hear: 'استمع', sentToday: 'أُرسلت اليوم', retry: 'حاول مرة أخرى', busy: 'بولو مشغول، نحاول مرة أخرى…', needKeyTitle: 'يحتاج بولو إلى مفتاح Gemini للترجمة.', pasteKey: 'الصق مفتاح Gemini الخاص بك', save: 'حفظ', trySample: 'أو جرّب نموذجًا', sampleBanner: 'وضع النموذج: أضف مفتاح Gemini في الإعدادات لاستخدام صوتك.', addKey: 'أضف مفتاحًا', sample: 'نموذج', addPerson: 'أضف شخصًا', name: 'الاسم', relation: 'صلة القرابة', theirLang: 'لغتهم', favourite: 'مفضّل', delete: 'حذف', cancel: 'إلغاء', listen: 'استمع', sayItStep: 'قُلها', recall: 'تذكّر', good: 'أحسنت!', almost: 'قريب جدًا — استمع مرة أخرى.', next: 'التالي', back: 'رجوع', welcome: 'ما اللغة التي تتكلمها؟', listeningFor: 'نستمع لكلمة “بولو”', clearData: 'امسح بياناتي', learnSub: 'دروس من رسائلك أنت.', noPeople: 'لا أحد بعد. أضف الأشخاص الذين تراسلهم أكثر.' },
 };
 // Message log strings (every card is saved: sent, copied or not sent).
-Object.assign(EN, { kindWords: 'Words', kindSentences: 'Sentences', wordsFirst: 'Lessons start with words. After you learn 12 words in a language, they move on to short sentences.', today: 'Your messages today', allMessages: 'All your messages', showAll: 'Show all', showToday: 'Show today', nothingToday: 'Nothing yet today.', st_sent: 'Sent', st_copied: 'Copied', st_draft: 'Not sent' });
-Object.assign(I18N.Hindi, { kindWords: 'शब्द', kindSentences: 'वाक्य', wordsFirst: 'पाठ शब्दों से शुरू होते हैं। किसी भाषा के 12 शब्द सीखने के बाद छोटे वाक्य आते हैं।', today: 'आज के संदेश', allMessages: 'आपके सारे संदेश', showAll: 'सब दिखाएँ', showToday: 'आज के दिखाएँ', nothingToday: 'आज अभी कुछ नहीं।', st_sent: 'भेजा', st_copied: 'कॉपी किया', st_draft: 'नहीं भेजा' });
-Object.assign(I18N.Urdu, { kindWords: 'الفاظ', kindSentences: 'جملے', wordsFirst: 'سبق الفاظ سے شروع ہوتے ہیں۔ کسی زبان کے 12 الفاظ سیکھنے کے بعد چھوٹے جملے آتے ہیں۔', today: 'آج کے پیغامات', allMessages: 'آپ کے سارے پیغامات', showAll: 'سب دکھائیں', showToday: 'آج کے دکھائیں', nothingToday: 'آج ابھی کچھ نہیں۔', st_sent: 'بھیجا', st_copied: 'کاپی کیا', st_draft: 'نہیں بھیجا' });
-Object.assign(I18N.Telugu, { kindWords: 'పదాలు', kindSentences: 'వాక్యాలు', wordsFirst: 'పాఠాలు పదాలతో మొదలవుతాయి. ఒక భాషలో 12 పదాలు నేర్చుకున్నాక చిన్న వాక్యాలు వస్తాయి.', today: 'ఈరోజు సందేశాలు', allMessages: 'మీ అన్ని సందేశాలు', showAll: 'అన్నీ చూపించు', showToday: 'ఈరోజువి చూపించు', nothingToday: 'ఈరోజు ఇంకా ఏమీ లేదు.', st_sent: 'పంపారు', st_copied: 'కాపీ చేశారు', st_draft: 'పంపలేదు' });
-Object.assign(I18N.Tamil, { kindWords: 'சொற்கள்', kindSentences: 'வாக்கியங்கள்', wordsFirst: 'பாடங்கள் சொற்களில் தொடங்கும். ஒரு மொழியில் 12 சொற்கள் கற்ற பிறகு சிறிய வாக்கியங்கள் வரும்.', today: 'இன்றைய செய்திகள்', allMessages: 'உங்கள் எல்லா செய்திகளும்', showAll: 'எல்லாம் காட்டு', showToday: 'இன்றையவை காட்டு', nothingToday: 'இன்று இன்னும் எதுவும் இல்லை.', st_sent: 'அனுப்பியது', st_copied: 'நகலெடுத்தது', st_draft: 'அனுப்பவில்லை' });
+Object.assign(EN, { keyNotSet: 'Gemini key not set. Add your key above, or try a sample.', kindWords: 'Words', kindSentences: 'Sentences', wordsFirst: 'Lessons start with words. After you learn 12 words in a language, they move on to short sentences.', today: 'Your messages today', allMessages: 'All your messages', showAll: 'Show all', showToday: 'Show today', nothingToday: 'Nothing yet today.', st_sent: 'Sent', st_copied: 'Copied', st_draft: 'Not sent' });
+Object.assign(I18N.Hindi, { keyNotSet: 'Gemini key सेट नहीं है। ऊपर अपनी key डालें, या नमूना देखें।', kindWords: 'शब्द', kindSentences: 'वाक्य', wordsFirst: 'पाठ शब्दों से शुरू होते हैं। किसी भाषा के 12 शब्द सीखने के बाद छोटे वाक्य आते हैं।', today: 'आज के संदेश', allMessages: 'आपके सारे संदेश', showAll: 'सब दिखाएँ', showToday: 'आज के दिखाएँ', nothingToday: 'आज अभी कुछ नहीं।', st_sent: 'भेजा', st_copied: 'कॉपी किया', st_draft: 'नहीं भेजा' });
+Object.assign(I18N.Urdu, { keyNotSet: 'Gemini key سیٹ نہیں ہے۔ اوپر اپنی key ڈالیں، یا نمونہ دیکھیں۔', kindWords: 'الفاظ', kindSentences: 'جملے', wordsFirst: 'سبق الفاظ سے شروع ہوتے ہیں۔ کسی زبان کے 12 الفاظ سیکھنے کے بعد چھوٹے جملے آتے ہیں۔', today: 'آج کے پیغامات', allMessages: 'آپ کے سارے پیغامات', showAll: 'سب دکھائیں', showToday: 'آج کے دکھائیں', nothingToday: 'آج ابھی کچھ نہیں۔', st_sent: 'بھیجا', st_copied: 'کاپی کیا', st_draft: 'نہیں بھیجا' });
+Object.assign(I18N.Telugu, { keyNotSet: 'Gemini key సెట్ కాలేదు. పైన మీ key పెట్టండి, లేదా నమూనా చూడండి.', kindWords: 'పదాలు', kindSentences: 'వాక్యాలు', wordsFirst: 'పాఠాలు పదాలతో మొదలవుతాయి. ఒక భాషలో 12 పదాలు నేర్చుకున్నాక చిన్న వాక్యాలు వస్తాయి.', today: 'ఈరోజు సందేశాలు', allMessages: 'మీ అన్ని సందేశాలు', showAll: 'అన్నీ చూపించు', showToday: 'ఈరోజువి చూపించు', nothingToday: 'ఈరోజు ఇంకా ఏమీ లేదు.', st_sent: 'పంపారు', st_copied: 'కాపీ చేశారు', st_draft: 'పంపలేదు' });
+Object.assign(I18N.Tamil, { keyNotSet: 'Gemini key அமைக்கப்படவில்லை. மேலே உங்கள் key-ஐச் சேர்க்கவும், அல்லது மாதிரியைப் பாருங்கள்.', kindWords: 'சொற்கள்', kindSentences: 'வாக்கியங்கள்', wordsFirst: 'பாடங்கள் சொற்களில் தொடங்கும். ஒரு மொழியில் 12 சொற்கள் கற்ற பிறகு சிறிய வாக்கியங்கள் வரும்.', today: 'இன்றைய செய்திகள்', allMessages: 'உங்கள் எல்லா செய்திகளும்', showAll: 'எல்லாம் காட்டு', showToday: 'இன்றையவை காட்டு', nothingToday: 'இன்று இன்னும் எதுவும் இல்லை.', st_sent: 'அனுப்பியது', st_copied: 'நகலெடுத்தது', st_draft: 'அனுப்பவில்லை' });
 function t(key, vars = {}) {
   const s = (I18N[state.userLang] && I18N[state.userLang][key]) || EN[key] || key;
   return s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
@@ -280,8 +280,13 @@ function startStage() {
   setMsg($('liveNote'), SR ? '' : t('noLive', { lang: state.userLang }));
 }
 function restoreIdle() { $('live').hidden = true; $('liveTr').hidden = true; $('liveNote').hidden = true; if (!state.current || $('result').hidden) $('idle').hidden = false; }
+function showKeyNotSet() {
+  $('keyCard').hidden = false; setBusy(t('keyNotSet'));
+  $('keyCard').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
 async function micStart(opts = {}) {
   if (Rec.active || Mic.busy || state.screen !== 'bolo') return;
+  if (needKey() && !opts.voice) return showKeyNotSet(); // "key not set", instead of recording something we can't translate
   Mic.busy = true; Mic.voice = !!opts.voice;
   startStage();
   Standby.hold(); await new Promise((r) => setTimeout(r, 150)); // let the standby recognizer let go of the mic
@@ -346,7 +351,7 @@ function sampleResult() { const r = SAMPLES.results[state.toLang] || SAMPLES.res
 async function composeFrom(rec, text) {
   const words = text || (rec && rec.transcript) || '';
   if (state.sample) { const res = sampleResult(); return showResult(res, res.sampleLang, true); }
-  if (!hasKey()) { restoreIdle(); $('keyCard').hidden = false; return say(t('needKeyShort')); }
+  if (!hasKey()) { restoreIdle(); return showKeyNotSet(); }
   const p = selectedPerson();
   const body = { userLang: state.userLang, toLang: state.toLang, tone: tone(), contact: p ? { name: p.name, relationship: p.relationship } : null,
     people: data().people.map((x) => ({ name: x.name, relationship: x.relationship, lang: x.lang, respect: x.respect })) };
@@ -621,10 +626,10 @@ async function saveKey(raw, msgEl) {
     if (d.code === 'key') return setMsg(msgEl, t('keyBad'));
   } catch { /* offline or busy: save anyway, it is checked on first use */ }
   state.userKey = k; store.set('geminiKey', k); state.sample = false; save();
-  setMsg(msgEl, t('keyOk'), true); $('keyCard').hidden = true; $('sampleBanner').hidden = true;
+  setMsg(msgEl, t('keyOk'), true); $('keyCard').hidden = true; $('sampleBanner').hidden = true; setBusy(null);
   if (state.screen === 'bolo') renderBolo(); if (state.screen === 'settings') renderSettings();
 }
-function enterSample() { state.sample = true; state.sampleData = sampleSeed(); state.selected = null; state.current = null; save(); $('result').hidden = true; renderBolo(); }
+function enterSample() { setBusy(null); state.sample = true; state.sampleData = sampleSeed(); state.selected = null; state.current = null; save(); $('result').hidden = true; renderBolo(); }
 function leaveSample() { state.sample = false; state.sampleData = null; state.selected = null; state.current = null; save(); $('result').hidden = true; show('bolo'); if (needKey()) $('keyInput').focus(); }
 
 // ---------- Hands-free: the wake chime ----------
@@ -844,6 +849,10 @@ function askNotify() { try { if ('Notification' in window && Notification.permis
 
 // ---------- Wiring ----------
 function init() {
+  const splash = $('splash'); let seen = false;
+  try { seen = sessionStorage.getItem('bolo.splash') === '1'; sessionStorage.setItem('bolo.splash', '1'); } catch { /* ignore */ }
+  if (seen || matchMedia('(prefers-reduced-motion: reduce)').matches) splash.remove();
+  else setTimeout(() => { splash.classList.add('out'); setTimeout(() => splash.remove(), 450); }, 1100);
   applyLang();
   if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
 

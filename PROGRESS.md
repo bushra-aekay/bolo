@@ -63,3 +63,10 @@
 - Grammar: compose prompt now says fix every grammar/spelling/word-order mistake.
 - Recipient language: compose prompt decides who it is for first; returns lineLang + recipient; app follows it (unselects the person, switches They read, card says For sabziwala · English). Server safety net: if she named a language next to speaks/reads/बोल/పడ… and the model ignored it, rewrite once in that language. Tested: sabziwala->English, maid->Telugu (x2), Karthik stays Tamil, a message that merely mentions Hindi stays Tamil. Voice path also follows the language in the command.
 - Gemini timeout 30 s -> 15 s (deviation from v4: Google calls sometimes hang; retrying sooner is faster).
+
+## Polish round (30 Nov 2026, night)
+- No key + not in sample: tapping the mic (or Space) now shows "Gemini key not set. Add your key above, or try a sample." right above the mic and scrolls to the key box (no recording). Voice-woken commands still work locally.
+- New logo: speaking-profile mark (ink + marigold sound lines) in header, welcome, splash, app icon; wordmark in Inter Tight ExtraBold (Helvetica-style). Coolvetica is not a web font.
+- Splash: ivory screen + logo fade-in ~1 s, once per browser session; skipped with reduced motion.
+- Compact desktop layout (mouse or >=1000px wide): 16px base, 620px column, smaller controls and mic; phones unchanged. Removed the empty gap above the message card.
+- Language is asked only on first launch (saved in the browser), changeable any time.

@@ -17,6 +17,12 @@ The principles below come from accessibility research (contrast, target size, fe
 | Muted | `#6B6459` | Secondary text | Still passes 4.5:1 contrast on ivory |
 | Line | `#E6DED2` | Hairline borders | Structure without clutter |
 
+## Logo
+
+- **Mark:** a speaking profile (a face in ink, mouth open) inside a paper-white circle with an ink ring, and two short **marigold** sound lines coming from the mouth. Drawn for Bolo (inspired by a generic speaking-head pictogram, not traced). App icon: the same mark on an ink rounded square (`public/icon.svg`).
+- **Wordmark:** "Bolo" in **Inter Tight ExtraBold** (a free Helvetica-style grotesque), tight letter-spacing (−3.5%). Falls back to Helvetica Neue / Helvetica / Arial.
+- **Opening moment:** on the first open of each visit, a plain ivory screen with the mark and wordmark fading up (about 1 s), then the app. Off when the device asks for reduced motion.
+
 ## Type
 
 - **Fraunces** (serif): the translated message and headings. Human, letter-like. The message is what she is sending to someone she loves, so it gets the most beautiful type.
@@ -29,7 +35,7 @@ The principles below come from accessibility research (contrast, target size, fe
 - 8-point grid (8, 16, 24, 32, 48). Generous whitespace: fewer things on screen means faster, calmer decisions (Hick's law).
 - **One main action per screen**, in marigold (the mic; on the message card, Send on WhatsApp).
 - Tap targets ≥ 56px (Fitts's law; easier for older hands). Pill buttons, 20px card radius, very soft shadow.
-- Mobile-first, max width 480px; on desktop a centred column with lots of ivory around it.
+- Mobile-first, max width 480px with large, elder-friendly sizes. On computers (mouse, or any screen 1000px+ wide) a compact version: 16px base, 620px column, smaller controls, so the whole composer fits without scrolling.
 - Motion: slow and soft (150–200ms fades). The mic ring breathes with her voice. `prefers-reduced-motion` turns motion off.
 - Urdu and Arabic switch the whole layout to right-to-left.
 

@@ -1,2 +1,7 @@
 .env
+.env.*
+!.env.example
+.env-*
+*.env
+env-backup*
 node_modules

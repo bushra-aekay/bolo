@@ -31,8 +31,18 @@ a { color: var(--ink); }
 
 /* Header */
 .top { display: flex; align-items: center; gap: 8px; padding-block: 16px 8px; }
-.brand { display: flex; align-items: center; margin-inline-end: auto; font-family: "Fraunces", Georgia, serif; font-size: 30px; font-weight: 600; white-space: nowrap; }
-.brand-lg { font-family: "Fraunces", Georgia, serif; font-size: 40px; font-weight: 600; }
+/* Logo: speaking-profile mark + Helvetica-style wordmark (Inter Tight; Helvetica/Arial if offline) */
+.wordmark { font-family: "Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
+.logo { width: 40px; height: 40px; flex: none; }
+.brand { display: flex; align-items: center; gap: 8px; margin-inline-end: auto; font-size: 28px; white-space: nowrap; }
+.brand-lg { display: flex; align-items: center; gap: 12px; font-size: 40px; }
+.brand-lg .logo { width: 56px; height: 56px; }
+.splash { position: fixed; inset: 0; z-index: 50; background: var(--ivory); display: flex; align-items: center; justify-content: center; gap: 16px; font-size: 48px; color: var(--ink); transition: opacity .4s ease; }
+.splash .logo { width: 84px; height: 84px; }
+.splash > * { animation: splashIn .6s var(--ease) both; }
+.splash .wordmark { animation-delay: .12s; }
+.splash.out { opacity: 0; pointer-events: none; }
+@keyframes splashIn { from { opacity: 0; transform: translateY(6px) scale(.96); } }
 .dot { display: inline-block; width: 9px; height: 9px; margin-inline-start: 4px; border-radius: 50%; background: var(--marigold); }
 .i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .icon-btn { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); display: grid; place-items: center; flex: none; }
@@ -77,7 +87,8 @@ select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; f
 .star { width: 16px; height: 16px; fill: var(--marigold); stroke: var(--marigold); }
 
 /* Composer stage */
-.stage { min-height: 160px; padding-block: 24px 8px; }
+.stage { padding-block: 24px 8px; }
+.stage:not(:has(> :not([hidden]))) { padding-block: 0; }
 .live { font-size: 24px; line-height: 1.45; }
 .live-tr { font-family: var(--display); font-size: 28px; line-height: 1.35; margin-block-start: 16px; padding-block-start: 16px; border-block-start: 1px solid var(--line); }
 
@@ -193,4 +204,55 @@ kbd { font-family: var(--ui); font-size: 15px; border: 1px solid var(--line); bo
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .ring { transform: none !important; }
+}
+
+/* Compact layout for computers (mouse + wide screen): same design, smaller and denser, less scrolling.
+   Phones keep the big, elder-friendly sizes above. */
+@media (min-width: 640px) and (hover: hover) and (pointer: fine), (min-width: 1000px) {
+  html { font-size: 16px; }
+  body { padding-block: 20px; }
+  .app { max-width: 620px; min-height: calc(100vh - 40px); padding-inline: 32px; padding-block-end: 170px; }
+  .top { padding-block: 12px 4px; }
+  .brand { font-size: 24px; } .brand .logo { width: 32px; height: 32px; }
+  h2 { font-size: 26px; margin-block: 12px 6px; }
+  .hero { font-size: 26px; }
+  .live { font-size: 20px; } .live-tr { font-size: 22px; margin-block-start: 12px; padding-block-start: 12px; }
+  .line { font-size: 23px; } .say { font-size: 17px; }
+  .bolo-says { font-size: 18px; padding: 8px 14px; }
+  .stage { padding-block: 12px 4px; }
+  .card { padding: 16px 20px; margin-block: 10px; border-radius: 18px; }
+  .field { padding-block-start: 12px; margin-block-start: 12px; }
+  .langbar { margin-block-start: 4px; }
+  .pick-label { font-size: 14px; margin-block-end: 2px; }
+  select, input[type="password"], input:not([type]), input[inputmode] { min-height: 42px; padding: 6px 14px; font-size: 16px; }
+  select { padding-inline-end: 36px; }
+  .icon-btn { width: 42px; height: 42px; } .swap { width: 38px; height: 38px; margin-block-end: 2px; }
+  .standby { min-height: 38px; font-size: 14px; padding: 4px 12px; }
+  .chips { padding-block: 10px 4px; gap: 6px; }
+  .chip { min-height: 42px; padding-block: 4px; padding-inline: 4px 14px; font-size: 15px; }
+  .chip.add { padding-inline: 16px; font-size: 18px; }
+  .avatar { width: 32px; height: 32px; font-size: 15px; }
+  .btn { min-height: 44px; padding: 6px 18px; font-size: 15px; }
+  .btn.small { min-height: 38px; padding-inline: 12px; }
+  .btn.block { margin-block-start: 12px; }
+  .actions { margin-block-start: 12px; }
+  .details-btn { min-height: 36px; }
+  .banner { padding: 6px 8px 6px 14px; padding-inline: 14px 8px; font-size: 15px; }
+  .sent { margin-block-start: 16px; }
+  .sent-list li button { min-height: 44px; padding-block: 6px; font-size: 15px; }
+  .row { padding-block: 10px; }
+  .form-field { margin-block: 10px; }
+  .mic-dock { width: min(620px, 100%); bottom: 82px; padding-block: 16px 4px; }
+  .mic-wrap, .mic { width: 72px; height: 72px; }
+  .ring { inset: -9px; }
+  .mic .i { width: 28px; height: 28px; }
+  .mic-label { margin-block-start: 6px; font-size: 14px; }
+  .rec-info { font-size: 14px; }
+  .tabs { width: min(620px, 100%); bottom: 20px; }
+  .tabs button { min-height: 54px; font-size: 14px; gap: 2px; }
+  .tabs .i { width: 20px; height: 20px; }
+  .steps .step { min-height: 40px; }
+  .lesson-card .t { font-size: 19px; }
+  .ring-svg { width: 46px; height: 46px; }
+  .sheet { padding: 20px 24px; }
 }
