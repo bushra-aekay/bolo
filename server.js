@@ -60,12 +60,15 @@ function readJsonBody(req) {
 const str = (v, max = 400) => (typeof v === 'string' ? v.slice(0, max) : '');
 
 // ---------- Prompts ----------
-function composePrompt(userLang, c, people, text) {
+function composePrompt(userLang, c, people, text, hasAudio) {
   const who = c.name ? `${c.name}, their ${c.relationship}, who reads ${c.lang}` : `someone who reads ${c.lang}`;
   const list = people.length ? `Saved people: ${people.map((p) => `${p.name} (${p.relationship}, reads ${p.lang}, ${p.respect})`).join('; ')}. ` +
     `If she starts by naming one of these people as who the message is for (e.g. "Message Karthik that…", "Karthik ko bolo…", "Ms. Rao ki cheppu…"), ` +
     `write the message for that person in THEIR language and tone instead, and set contactGuess to their name exactly as listed. Otherwise contactGuess is empty. ` : 'contactGuess is empty. ';
-  const source = text ? `Her words, from live speech-to-text (may contain recognition mistakes, rambling or repeats): """${text}""". ` : 'Listen to the audio. ';
+  // The recording is the truth; the browser transcript is only a hint (it often mishears names and mixed-language words).
+  const source = hasAudio
+    ? `Listen to the audio: that is exactly what she said (any language or mix of languages).${text ? ` A rough live speech-to-text draft follows; it often mishears names and words, so always trust the audio over it: """${text}""".` : ''} `
+    : `Her words, from live speech-to-text (may contain recognition mistakes, rambling or repeats): """${text}""". `;
   return `You help a parent who speaks ${userLang} send a message to ${who}. ` +
     `${source}Write the message she wants to send as a short, natural, clean ${c.lang} message at a ${c.respect} level suitable for an Indian family. ` +
     `Keep her meaning; do not add facts. Transliterate the message into ${userLang} script so she can read it aloud. ${list}Return only the JSON fields.\n` +
@@ -113,7 +116,7 @@ function commandPrompt(b, people) {
     `Use "field" and "value" only for edit_person. The "person" param must be copied exactly as spelled in the saved people list (Latin letters if listed that way), even if she said it in another script.\n` +
     `Saved people: ${list}. Current screen: ${b.screen}. ` +
     (b.pending ? `Bolo just asked her a yes/no question about: ${b.pending}. Yes-like answers are confirm_yes, no-like answers confirm_no.\n` : '\n') +
-    (b.text ? `She said: """${b.text}"""` : 'Listen to the audio for what she said (any language or mix of languages).');
+    (b.hasAudio ? `Listen to the audio for what she said (any language or mix of languages). Trust the audio over this rough live transcript, which often mishears names: """${b.text || ''}"""` : `She said: """${b.text}"""`);
 }
 
 const S = { type: 'STRING' };
@@ -275,7 +278,8 @@ async function handleApi(req, res) {
       const o = await callGemini(key, translatePrompt(text, str(b.fromLang, 30) || 'Hindi', str(b.toLang, 30) || 'English', str(b.tone, 30) || 'respectful'), null, TRANSLATE_SCHEMA, { timeoutMs: 10000, retry: false });
       return o && str(o.translation) ? sendJson(res, 200, { translation: str(o.translation, 4000) }) : sendJson(res, 503, { error: 'Bolo is busy right now.', code: 'busy' });
     }
-    const text = str(b.text, 4000).trim(), audio = text ? '' : str(b.audio, MAX_BODY); // text first: faster; audio only when there is no usable transcript
+    // Audio is what she actually said; the browser transcript rides along as a hint (it often gets names wrong).
+    const text = str(b.text, 4000).trim(), audio = str(b.audio, MAX_BODY);
     if (route === '/api/lesson') {
       const messages = (Array.isArray(b.messages) ? b.messages : []).filter((m) => typeof m === 'string' && m.trim()).slice(-20).map((m) => m.slice(0, 500));
       if (messages.length < 1) return sendJson(res, 400, { error: 'Send a few messages first.' });
@@ -285,7 +289,7 @@ async function handleApi(req, res) {
     if (!text && !audio) return sendJson(res, 400, { error: 'Please say that again.' });
     if (route === '/api/command') {
       const people = peopleIn(b);
-      const out = checkCommand(await callGemini(key, commandPrompt({ text, userLang: str(b.userLang, 30) || 'Hindi', screen: str(b.screen, 20) || 'bolo', pending: str(b.pending, 200) }, people), audio || null, COMMAND_SCHEMA));
+      const out = checkCommand(await callGemini(key, commandPrompt({ text, hasAudio: !!audio, userLang: str(b.userLang, 30) || 'Hindi', screen: str(b.screen, 20) || 'bolo', pending: str(b.pending, 200) }, people), audio || null, COMMAND_SCHEMA));
       if (!out) return sendJson(res, 503, { error: 'Bolo is busy right now.', code: 'busy' });
       fixCommand(out, text);
       if (out.intent === 'compose' && out.params.person) { // someone not in her list yet? the app offers to save them
@@ -298,7 +302,7 @@ async function handleApi(req, res) {
     // /api/compose
     const c = b.contact || {};
     const contact = { name: str(c.name, 60), relationship: str(c.relationship, 60) || 'contact', lang: str(b.toLang, 30) || str(c.lang, 30) || 'English', respect: str(b.tone, 30) || str(c.respect, 30) || 'respectful' };
-    const out = checkCompose(await callGemini(key, composePrompt(str(b.userLang, 30) || 'Hindi', contact, peopleIn(b).filter((p) => p.lang), text), audio || null, COMPOSE_SCHEMA));
+    const out = checkCompose(await callGemini(key, composePrompt(str(b.userLang, 30) || 'Hindi', contact, peopleIn(b).filter((p) => p.lang), text, !!audio), audio || null, COMPOSE_SCHEMA));
     return out ? sendJson(res, 200, out) : sendJson(res, 503, { error: 'Bolo is busy right now.', code: 'busy' });
   } catch (e) {
     return sendJson(res, e.status || 500, { error: e.status ? e.message : 'Bolo is busy right now.', code: e.code || 'busy' });

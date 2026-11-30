@@ -42,7 +42,7 @@ Without any key, the interface, language choice, People, live transcript and "He
 
 ## Reliability and limits
 
-- **Text first:** live translation and the final message send the transcript text (fast). Audio is sent only when there is no usable transcript.
+- **Hears your real voice:** live translation (the preview while you speak) uses the browser transcript, for speed. The final message and voice commands send the recording plus that transcript as a hint, because Chrome's live text often mishears names and mixed languages, and Gemini listening to the audio gets them right.
 - **Models:** `GEMINI_MODEL` if set, else `gemini-3.5-flash`; if a model is unavailable or busy, Bolo tries `gemini-3.5-flash-lite` (and skips a failing model for 5 minutes). 30 s timeout, one retry after 1.5 s, then a calm "Bolo is busy" with a Try again button. Never a raw error.
 - **Rate limits (per IP, per minute):** compose 20, live translation 40 (the app sends at most one every 1.5 s), commands 30, lessons 5 → "Slow down a little, try in a minute." `DAILY_LIMIT` (default 500) caps calls per day on the server's own key.
 

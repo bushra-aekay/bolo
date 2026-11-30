@@ -344,7 +344,10 @@ async function composeFrom(rec, text) {
   const p = selectedPerson();
   const body = { userLang: state.userLang, toLang: state.toLang, tone: tone(), contact: p ? { name: p.name, relationship: p.relationship } : null,
     people: data().people.map((x) => ({ name: x.name, relationship: x.relationship, lang: x.lang, respect: x.respect })) };
-  if (usable(words)) body.text = words; else if (rec) body.audio = rec.audio(); else return say(t('noHear'));
+  // Send the recording (Gemini hears names and mixed languages well) plus the live transcript as a hint.
+  if (usable(words)) body.text = words;
+  if (rec) body.audio = rec.audio();
+  if (!body.text && !body.audio) return say(t('noHear'));
   const slow = setTimeout(() => { $('micLabel').textContent = t('busy'); }, 8000); // calm note while the server retries
   try {
     const res = await api('/api/compose', body);
@@ -352,7 +355,7 @@ async function composeFrom(rec, text) {
     if (g && res.contactGuess && (!p || g.id !== p.id)) selectPerson(g);
     showResult(res, state.toLang, false);
   } catch (e) {
-    restoreIdle(); setBusy(errText(e), e.code === 'key' || e.code === 'daily' ? null : () => { setBusy(null); $('live').hidden = false; composeFrom(null, body.text || null).catch(() => {}); });
+    restoreIdle(); setBusy(errText(e), e.code === 'key' || e.code === 'daily' ? null : () => { setBusy(null); $('live').hidden = false; composeFrom(rec, words).catch(() => {}); });
   } finally { clearTimeout(slow); }
 }
 function showResult(res, toLang, sample) {
@@ -691,7 +694,8 @@ async function handleVoice(r) {
   if (!cmd && hasKey() && !state.sample) {
     try {
       const body = { userLang: state.userLang, screen: state.screen, pending: pendingText(), people: data().people.map((p) => ({ name: p.name, relationship: p.relationship, lang: p.lang, tone: p.respect, favourite: !!p.favourite })) };
-      if (usable(text)) body.text = text; else body.audio = r.audio(); // little or no transcript: let Gemini listen
+      if (usable(text)) body.text = text;
+      body.audio = r.audio(); // Gemini listens to the recording; the transcript is only a hint
       cmd = await api('/api/command', body);
     } catch (e) { return say(errText(e)); }
   }

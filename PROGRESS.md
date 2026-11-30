@@ -45,3 +45,8 @@
 ## Changes after v4 (30 Nov 2026)
 - Removed double-clap wake (ClapDetector, the extra mic stream, all "clap" wording). Wake is "Hey Bolo" / "Bolo" only.
 - Settings hides the "Use my own Gemini key" card when the server has a key (live link). Key screen + key settings only appear when the server has no key (judges running it locally without .env).
+
+## Accuracy fix (30 Nov 2026)
+- v4 "text first" sent only Chrome's live transcript to Gemini, so misheard names/places stayed wrong (the owner noticed English and unusual names got worse). Compose and commands now send the recording + transcript as a hint; the prompt says trust the audio. Live translation preview stays text-only.
+- Test: spoken "Tell Ishaanvi we will reach Visakhapatnam on Thursday evening" with a garbled hint ("is shanvi… visa capital"): text-only wrote "वीज़ा कैपिटल"; audio+text wrote "विशाखापत्तनम" and the command picked Ishaanvi. Cost: ~2–5 s instead of ~1.5 s per card.
+- Deviation from v4 Part 6 "text first", on purpose: accuracy over speed for the final message.
