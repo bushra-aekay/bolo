@@ -8,7 +8,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const KEY = (process.env.GEMINI_API_KEY || '').trim();
 // Default from the Gemini audio-understanding docs (checked Nov 2026). Override with GEMINI_MODEL.
 const MODEL = (process.env.GEMINI_MODEL || '').trim() || 'gemini-4-hydrogen';
-const MAX_BODY = 5 * 1024 * 1024;
+// 3 minutes of 16 kHz mono 16-bit WAV is ~5.8 MB, ~7.7 MB as base64; 10 MB leaves room for JSON.
+const MAX_BODY = 10 * 1024 * 1024;
 const GEMINI_TIMEOUT_MS = 20000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
@@ -40,7 +41,7 @@ function readJsonBody(req) {
     let size = 0; const chunks = [];
     req.on('data', (c) => {
       size += c.length;
-      if (size > MAX_BODY) { reject(Object.assign(new Error('That recording is too big. Please keep it under 30 seconds.'), { status: 413 })); req.removeAllListeners('data'); req.resume(); return; }
+      if (size > MAX_BODY) { reject(Object.assign(new Error('That recording is too big. Please keep it under 3 minutes.'), { status: 413 })); req.removeAllListeners('data'); req.resume(); return; }
       chunks.push(c);
     });
     req.on('end', () => {
@@ -54,13 +55,23 @@ function readJsonBody(req) {
 const str = (v, max = 400) => (typeof v === 'string' ? v.slice(0, max) : '');
 
 // ---------- Prompts ----------
-function composePrompt(userLang, c) {
-  return `You help a parent who speaks ${userLang} send a message to ${c.name}, their ${c.relationship}, who reads ${c.lang}. ` +
+function composePrompt(userLang, c, people) {
+  const who = c.name ? `${c.name}, their ${c.relationship}, who reads ${c.lang}` : `someone who reads ${c.lang}`;
+  const list = people.length ? `Saved people: ${people.map((p) => `${p.name} (${p.relationship}, reads ${p.lang}, ${p.respect})`).join('; ')}. ` +
+    `If she starts by naming one of these people as who the message is for (e.g. "Message Karthik that…", "Karthik ko bolo…", "Ms. Rao ki cheppu…"), ` +
+    `write the message for that person in THEIR language and tone instead, and set contactGuess to their name exactly as listed. Otherwise contactGuess is empty. ` : 'contactGuess is empty. ';
+  return `You help a parent who speaks ${userLang} send a message to ${who}. ` +
     `Listen to the audio. Write the message she wants to send as a short, natural ${c.lang} message at a ${c.respect} level suitable for an Indian family. ` +
-    `Keep her meaning; do not add facts. Transliterate the message into ${userLang} script so she can read it aloud. Return only the JSON fields.\n` +
-    `Fields: youSaid = her words exactly, in ${userLang} script. line = the message in ${c.lang} and its own script. ` +
-    `sayItLikeThis = the same ${c.lang} line written phonetically in ${userLang} script. meaningBack = what the line means, in ${userLang}. ` +
-    `respectNote = one short note in ${userLang} on the tone you chose. contactGuess = the name of the person she says she is talking to, or empty.`;
+    `Keep her meaning; do not add facts. Transliterate the message into ${userLang} script so she can read it aloud. ${list}Return only the JSON fields.\n` +
+    `Fields: youSaid = her words exactly, in ${userLang} script. messageOnly = her message without the command words that name the person (same as youSaid if there are none). ` +
+    `line = the message in the recipient's language and its own script, without the command words. ` +
+    `sayItLikeThis = the same line written phonetically in ${userLang} script. meaningBack = what the line means, in ${userLang}. ` +
+    `respectNote = one short note in ${userLang} on the tone you chose. contactGuess = as above.`;
+}
+
+function translatePrompt(text, fromLang, toLang, tone) {
+  return `Translate this ${fromLang} speech (live, possibly unfinished) into a natural ${toLang} message at a ${tone} tone suitable for an Indian family. ` +
+    `Translate only what is there; do not add facts or finish sentences. Use ${toLang} script. Return JSON {"translation": "..."}.\nSpeech: """${text}"""`;
 }
 
 function practicePrompt(expected, targetLang, userLang, pauses) {
@@ -73,7 +84,8 @@ function practicePrompt(expected, targetLang, userLang, pauses) {
 }
 
 const S = { type: 'STRING' };
-const COMPOSE_SCHEMA = { type: 'OBJECT', properties: { youSaid: S, line: S, sayItLikeThis: S, meaningBack: S, respectNote: S, contactGuess: S }, required: ['youSaid', 'line', 'sayItLikeThis', 'meaningBack'] };
+const COMPOSE_SCHEMA = { type: 'OBJECT', properties: { youSaid: S, messageOnly: S, line: S, sayItLikeThis: S, meaningBack: S, respectNote: S, contactGuess: S }, required: ['youSaid', 'line', 'sayItLikeThis', 'meaningBack'] };
+const TRANSLATE_SCHEMA = { type: 'OBJECT', properties: { translation: S }, required: ['translation'] };
 const PRACTICE_SCHEMA = {
   type: 'OBJECT',
   properties: {
@@ -85,17 +97,18 @@ const PRACTICE_SCHEMA = {
 };
 
 // ---------- Gemini ----------
-async function callGemini(prompt, audioB64, schema) {
+async function callGemini(prompt, audioB64, schema, timeoutMs = GEMINI_TIMEOUT_MS) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`;
+  const parts = audioB64 ? [{ inline_data: { mime_type: 'audio/wav', data: audioB64 } }, { text: prompt }] : [{ text: prompt }];
   const body = {
-    contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'audio/wav', data: audioB64 } }, { text: prompt }] }],
+    contents: [{ role: 'user', parts }],
     generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.3 },
   };
   let r;
   try {
     r = await fetch(url, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+      body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (e) {
     const timeout = e.name === 'TimeoutError' || e.name === 'AbortError';
@@ -114,7 +127,7 @@ async function callGemini(prompt, audioB64, schema) {
 
 function checkCompose(o) {
   if (!o || typeof o !== 'object' || !str(o.line) || !str(o.youSaid)) return null;
-  return { youSaid: str(o.youSaid, 1000), line: str(o.line, 1000), sayItLikeThis: str(o.sayItLikeThis, 1000), meaningBack: str(o.meaningBack, 1000), respectNote: str(o.respectNote), contactGuess: str(o.contactGuess, 80) };
+  return { youSaid: str(o.youSaid, 4000), messageOnly: str(o.messageOnly, 4000), line: str(o.line, 1000), sayItLikeThis: str(o.sayItLikeThis, 1000), meaningBack: str(o.meaningBack, 1000), respectNote: str(o.respectNote), contactGuess: str(o.contactGuess, 80) };
 }
 
 function checkPractice(o) {
@@ -128,16 +141,23 @@ function checkPractice(o) {
 async function handleApi(req, res) {
   const route = req.url.split('?')[0];
   if (route === '/api/status' && req.method === 'GET') return sendJson(res, 200, { keySet: !!KEY, model: MODEL, app: APP_NAME });
-  if (req.method !== 'POST' || !['/api/compose', '/api/practice'].includes(route)) return sendJson(res, 404, { error: 'Not found' });
+  if (req.method !== 'POST' || !['/api/compose', '/api/practice', '/api/translate-live'].includes(route)) return sendJson(res, 404, { error: 'Not found' });
   if (!KEY) return sendJson(res, 503, { error: 'Gemini key not set. Add GEMINI_API_KEY to use your own voice.' });
   try {
     const b = await readJsonBody(req);
+    if (route === '/api/translate-live') {
+      const text = str(b.text, 4000).trim();
+      if (!text) return sendJson(res, 400, { error: 'Nothing to translate yet.' });
+      const o = await callGemini(translatePrompt(text, str(b.fromLang, 30) || 'Hindi', str(b.toLang, 30) || 'English', str(b.tone, 30) || 'respectful'), null, TRANSLATE_SCHEMA, 10000);
+      return o && str(o.translation) ? sendJson(res, 200, { translation: str(o.translation, 4000) }) : sendJson(res, 502, { error: 'Live translation will appear in a moment.' });
+    }
     const audio = str(b.audio, MAX_BODY);
     if (!audio) return sendJson(res, 400, { error: 'No recording received. Please try again.' });
     if (route === '/api/compose') {
       const c = b.contact || {};
-      const contact = { name: str(c.name, 60) || 'them', relationship: str(c.relationship, 60) || 'contact', lang: str(c.lang, 30) || 'English', respect: str(c.respect, 30) || 'respectful' };
-      const out = checkCompose(await callGemini(composePrompt(str(b.userLang, 30) || 'Telugu', contact), audio, COMPOSE_SCHEMA));
+      const contact = { name: str(c.name, 60), relationship: str(c.relationship, 60) || 'contact', lang: str(b.toLang, 30) || str(c.lang, 30) || 'English', respect: str(b.tone, 30) || str(c.respect, 30) || 'respectful' };
+      const people = (Array.isArray(b.people) ? b.people : []).slice(0, 30).map((p) => ({ name: str(p && p.name, 60), relationship: str(p && p.relationship, 60), lang: str(p && p.lang, 30), respect: str(p && p.respect, 30) })).filter((p) => p.name && p.lang);
+      const out = checkCompose(await callGemini(composePrompt(str(b.userLang, 30) || 'Hindi', contact, people), audio, COMPOSE_SCHEMA));
       return out ? sendJson(res, 200, out) : sendJson(res, 502, { error: 'Could not understand that recording. Please speak a little longer and try again.' });
     }
     const pauses = (Array.isArray(b.pauses) ? b.pauses : []).slice(0, 10).map((p) => ({ beforeWord: str(p && p.beforeWord, 40), seconds: Number(p && p.seconds) || 0 })).filter((p) => p.beforeWord);
