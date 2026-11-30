@@ -41,3 +41,7 @@
 - Model timing with the owner's key today: gemini-3.5-flash 8–33 s (timeouts, "high demand"); gemini-3.5-flash-lite 1–4 s, but also briefly 503 "high demand" once. Recommend GEMINI_MODEL=gemini-3.5-flash-lite for the demo.
 - Background-tab "Hey Bolo": NOT testable here (the pane blocks the mic). Settings shows the honest note ("works while this tab is open and in front"); a notification fires if a message is ready while hidden. the owner to test in Chrome: start Bolo, switch to another tab, say "Hey Bolo …", note whether it wakes.
 - NOT tested here: real mic (live text, wake word, claps, Say it), pasting a valid key (not allowed to type a real key), Docker.
+
+## Changes after v4 (30 Nov 2026)
+- Removed double-clap wake (ClapDetector, the extra mic stream, all "clap" wording). Wake is "Hey Bolo" / "Bolo" only.
+- Settings hides the "Use my own Gemini key" card when the server has a key (live link). Key screen + key settings only appear when the server has no key (judges running it locally without .env).

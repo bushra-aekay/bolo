@@ -22,7 +22,7 @@ Without Docker: `node server.js` (Node 22, no `npm install`, no dependencies). I
 2. **Her own key in the app:** with no server key, Bolo opens on a calm "Bolo needs a Gemini key to translate" card. Paste a key (free at aistudio.google.com) and press Save. It is stored only in that browser, sent only to Bolo's own server in an `X-Gemini-Key` header, and never logged. It can be changed or removed in Settings.
 3. **Or try a sample:** the same card has "Or try a sample". Sample mode is clearly labelled and every screen works: sample people (Karthik, Ms. Rao, Ayesha, Bela), sample sent messages, a sample message card when you speak, and one ready-made lesson each in Tamil, English and Urdu. "Add key" in the banner leaves Sample mode.
 
-Without any key, the interface, language choice, People, live transcript and "Hey Bolo" still work.
+Without any key, the interface, language choice, People, live transcript and "Hey Bolo" still work. With a server key (the live link), visitors never see the key screen or key settings.
 
 ## What it does
 
@@ -34,7 +34,7 @@ Without any key, the interface, language choice, People, live transcript and "He
 ## Hands-free
 
 - **Hold Space** to talk on a computer (release to stop).
-- **"Hey Bolo" / "Bolo"** or a **double clap** wakes it (the pill at the top shows standby; tap to pause). A chime plays, Bolo listens, and stops by itself when you go quiet.
+- **"Hey Bolo" / "Bolo"** wakes it (the pill at the top shows standby; tap to pause). A chime plays, Bolo listens, and stops by itself when you go quiet.
 - **Voice commands in any language:** "Karthik ko bolo hum Sunday aayenge"; "Text my neighbour Bela, she speaks Tamil, that her clothes flew into my balcony" (Bolo asks "Save Bela as your neighbour, Tamil?" and then writes it in Tamil); "Add Anita, she speaks Marathi"; "I'll speak in Urdu"; "Make Priya a favourite"; "Change Karthik's tone to formal"; "Say it again"; "Send it" (+ "yes"); "Make a lesson"; "Turn off Hey Bolo".
 - **Bolo answers out loud** in her language and asks before sending or deleting.
 - **Honest limits:** browsers usually block opening WhatsApp without a tap, so after "send it" + "yes" Bolo may ask her to tap *Send on WhatsApp*. Hands-free only listens while Bolo's tab is open (Settings explains this); if a message is ready while Bolo is in a background tab, a browser notification brings it forward. A system-wide hotkey or keyboard is a future version.
