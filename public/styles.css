@@ -94,6 +94,11 @@ select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; f
 /* Sent today */
 .sent { margin-block-start: 24px; }
 .sent-list { list-style: none; margin: 0; padding: 0; }
+.sent-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sent-head .link-btn { color: var(--muted); font-weight: 600; }
+.status { flex: none; font-size: 15px; font-weight: 600; border-radius: 999px; padding: 0 10px; background: var(--line); color: var(--muted); }
+.status.sent { background: var(--teal-soft); color: var(--teal); }
+.status.copied { background: var(--marigold-soft); color: var(--amber-ink); }
 .sent-list li button { display: flex; width: 100%; gap: 12px; align-items: baseline; min-height: 56px; padding-block: 8px; border: none; border-block-end: 1px solid var(--line); background: none; text-align: start; }
 .sent-list .who { font-weight: 600; flex: none; }
 .sent-list .first { color: var(--muted); flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }

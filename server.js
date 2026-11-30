@@ -7,8 +7,10 @@ const APP_NAME = 'Bolo';
 // `node server.js` reads .env too (Docker Compose passes it in already). Missing .env is fine.
 try { process.loadEnvFile(path.join(__dirname, '.env')); } catch { /* no .env: Sample mode */ }
 const PORT = Number(process.env.PORT) || 3000;
-const RAW_KEY = (process.env.GEMINI_API_KEY || '').trim();
-const KEY = RAW_KEY === 'your-gemini-key-here' ? '' : RAW_KEY; // the .env.example placeholder counts as "not set"
+// One or more server keys, comma-separated: GEMINI_API_KEY=key1,key2,key3. When one runs out of quota, the next is used.
+// (The .env.example placeholder counts as "not set".)
+const KEYS = [...new Set(`${process.env.GEMINI_API_KEY || ''},${process.env.GEMINI_API_KEYS || ''}`.split(',').map((k) => k.trim()).filter((k) => k && k !== 'your-gemini-key-here'))];
+const KEY = KEYS[0] || '';
 // Model chain: GEMINI_MODEL if set, else gemini-3.5-flash; if a model is unavailable, gemini-3.5-flash-lite.
 const MODELS = [...new Set([(process.env.GEMINI_MODEL || '').trim() || 'gemini-3.5-flash', 'gemini-3.5-flash-lite'])];
 // 3 minutes of 16 kHz mono 16-bit WAV is ~5.8 MB, ~7.7 MB as base64; 10 MB leaves room for JSON.
@@ -183,26 +185,36 @@ const LESSON_SCHEMA = {
 };
 
 // ---------- Gemini ----------
-// Each model is tried once; on timeout, 429 or 5xx (or the model being unavailable) we wait 1.5 s and try the next
-// (or the same one again if there is only one). A model that just failed is skipped for 5 minutes so people don't wait on it every time.
+// Every (model, key) pair is a candidate, in order: preferred model with each key, then the fallback model with each key.
+// - "You exceeded your current quota" (429): that key is skipped for that model for an hour, and the next key is tried at once.
+// - Per-minute limit (429): that key+model is skipped for a minute.
+// - Timeout / 5xx / model missing: the model is skipped (for all keys) for 5 minutes; we wait 1.5 s before the next try.
+// - A key Google rejects: skipped for an hour if there are other keys.
+// Up to 4 tries per request (2 for live translation, which is only a preview). Keys are never logged; only their position.
 const downUntil = {};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function callGemini(key, prompt, audioB64, schema, { timeoutMs = GEMINI_TIMEOUT_MS, retry = true } = {}) {
-  const now = Date.now(), healthy = MODELS.filter((m) => !(downUntil[m] > now));
-  let plan = healthy.length ? healthy : MODELS;
-  if (!retry) plan = plan.slice(0, 1); else if (plan.length === 1) plan = [plan[0], plan[0]];
+async function callGemini(keys, prompt, audioB64, schema, { timeoutMs = GEMINI_TIMEOUT_MS, retry = true } = {}) {
+  const now = Date.now(), all = [];
+  for (const model of MODELS) keys.forEach((key, k) => all.push({ model, key, id: `${model}#${k}`, n: k + 1 }));
+  const keyOk = all.filter((c) => !(downUntil[c.id] > now)); // a bad key or used-up quota stays skipped
+  const healthy = keyOk.filter((c) => !(downUntil[c.model] > now)); // a slow model is skipped while others work
+  let plan = (healthy.length ? healthy : keyOk.length ? keyOk : all).slice(0, retry ? 4 : 2);
+  if (retry && plan.length === 1) plan = [plan[0], plan[0]];
   let last;
   for (let i = 0; i < plan.length; i++) {
-    try { return await callModel(plan[i], key, prompt, audioB64, schema, timeoutMs); }
+    const c = plan[i];
+    try { return await callModel(c.model, c.key, prompt, audioB64, schema, timeoutMs); }
     catch (e) {
       last = e;
-      if (!e.busy) throw e;
-      if (plan.length > 1 && plan[i] !== plan[plan.length - 1]) downUntil[plan[i]] = Date.now() + 5 * 60 * 1000;
-      console.error(`Gemini ${plan[i]} unavailable (${e.code || e.message})`);
-      if (i < plan.length - 1) await sleep(1500);
+      if (!e.busy && !(e.code === 'key' && keys.length > 1)) throw e;
+      if (e.code === 'quota' || e.code === 'key') downUntil[c.id] = Date.now() + 60 * 60 * 1000;
+      else if (e.code === 'rate') downUntil[c.id] = Date.now() + 60 * 1000;
+      else if (all.length > 1) downUntil[c.model] = Date.now() + 5 * 60 * 1000;
+      console.error(`Gemini ${c.model} with key ${c.n} unavailable (${e.code})`);
+      if (i < plan.length - 1 && ['timeout', 'busy', 'network'].includes(e.code)) await sleep(1500);
     }
   }
-  throw last;
+  throw Object.assign(last, { code: last.code === 'key' ? 'key' : 'busy', status: last.code === 'key' ? 401 : 503 });
 }
 async function callModel(model, key, prompt, audioB64, schema, timeoutMs) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -226,7 +238,8 @@ async function callModel(model, key, prompt, audioB64, schema, timeoutMs) {
     console.error('Gemini error', model, r.status, ((data.error && data.error.message) || '').slice(0, 120));
     const keyProblem = r.status === 401 || r.status === 403 || (r.status === 400 && /api key/i.test((data.error && data.error.message) || ''));
     if (keyProblem) throw Object.assign(new Error("That Gemini key didn't work."), { status: 401, code: 'key' });
-    throw Object.assign(new Error('Bolo is busy right now.'), { status: 503, code: 'busy', busy: r.status === 429 || r.status === 404 || r.status >= 500 });
+    const code = r.status === 429 ? (/quota/i.test((data.error && data.error.message) || '') ? 'quota' : 'rate') : 'busy';
+    throw Object.assign(new Error('Bolo is busy right now.'), { status: 503, code, busy: r.status === 429 || r.status === 404 || r.status >= 500 });
   }
   const text = (((data.candidates || [])[0] || {}).content || {}).parts?.map((p) => p.text || '').join('') || '';
   try { return JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, '')); }
@@ -266,8 +279,8 @@ async function handleApi(req, res) {
   const route = req.url.split('?')[0];
   if (route === '/api/status' && req.method === 'GET') return sendJson(res, 200, { keySet: !!KEY, model: MODELS[0], app: APP_NAME });
   if (req.method !== 'POST' || !RATE[route]) return sendJson(res, 404, { error: 'Not found' });
-  const userKey = cleanKey(req.headers['x-gemini-key']), key = userKey || KEY; // her own key (from Settings) wins; never logged
-  if (!key) return sendJson(res, 503, { error: 'Bolo needs a Gemini key to translate.', code: 'nokey' });
+  const userKey = cleanKey(req.headers["x-gemini-key"]), keys = userKey ? [userKey] : KEYS; // her own key (from Settings) wins; never logged
+  if (!keys.length) return sendJson(res, 503, { error: 'Bolo needs a Gemini key to translate.', code: 'nokey' });
   if (!rateOk(clientIp(req), route)) return sendJson(res, 429, { error: 'Slow down a little, try in a minute.', code: 'rate' });
   if (!userKey && !dailyOk()) return sendJson(res, 429, { error: 'Bolo has helped a lot of people today. Please try again tomorrow.', code: 'daily' });
   try {
@@ -275,7 +288,7 @@ async function handleApi(req, res) {
     if (route === '/api/translate-live') {
       const text = str(b.text, 4000).trim();
       if (!text) return sendJson(res, 400, { error: 'Nothing to translate yet.' });
-      const o = await callGemini(key, translatePrompt(text, str(b.fromLang, 30) || 'Hindi', str(b.toLang, 30) || 'English', str(b.tone, 30) || 'respectful'), null, TRANSLATE_SCHEMA, { timeoutMs: 10000, retry: false });
+      const o = await callGemini(keys, translatePrompt(text, str(b.fromLang, 30) || 'Hindi', str(b.toLang, 30) || 'English', str(b.tone, 30) || 'respectful'), null, TRANSLATE_SCHEMA, { timeoutMs: 10000, retry: false });
       return o && str(o.translation) ? sendJson(res, 200, { translation: str(o.translation, 4000) }) : sendJson(res, 503, { error: 'Bolo is busy right now.', code: 'busy' });
     }
     // Audio is what she actually said; the browser transcript rides along as a hint (it often gets names wrong).
@@ -283,13 +296,13 @@ async function handleApi(req, res) {
     if (route === '/api/lesson') {
       const messages = (Array.isArray(b.messages) ? b.messages : []).filter((m) => typeof m === 'string' && m.trim()).slice(-20).map((m) => m.slice(0, 500));
       if (messages.length < 1) return sendJson(res, 400, { error: 'Send a few messages first.' });
-      const out = checkLesson(await callGemini(key, lessonPrompt(str(b.lang, 30) || 'English', str(b.userLang, 30) || 'Hindi', messages), null, LESSON_SCHEMA));
+      const out = checkLesson(await callGemini(keys, lessonPrompt(str(b.lang, 30) || 'English', str(b.userLang, 30) || 'Hindi', messages), null, LESSON_SCHEMA));
       return out ? sendJson(res, 200, out) : sendJson(res, 503, { error: 'Bolo is busy right now.', code: 'busy' });
     }
     if (!text && !audio) return sendJson(res, 400, { error: 'Please say that again.' });
     if (route === '/api/command') {
       const people = peopleIn(b);
-      const out = checkCommand(await callGemini(key, commandPrompt({ text, hasAudio: !!audio, userLang: str(b.userLang, 30) || 'Hindi', screen: str(b.screen, 20) || 'bolo', pending: str(b.pending, 200) }, people), audio || null, COMMAND_SCHEMA));
+      const out = checkCommand(await callGemini(keys, commandPrompt({ text, hasAudio: !!audio, userLang: str(b.userLang, 30) || 'Hindi', screen: str(b.screen, 20) || 'bolo', pending: str(b.pending, 200) }, people), audio || null, COMMAND_SCHEMA));
       if (!out) return sendJson(res, 503, { error: 'Bolo is busy right now.', code: 'busy' });
       fixCommand(out, text);
       if (out.intent === 'compose' && out.params.person) { // someone not in her list yet? the app offers to save them
@@ -302,7 +315,7 @@ async function handleApi(req, res) {
     // /api/compose
     const c = b.contact || {};
     const contact = { name: str(c.name, 60), relationship: str(c.relationship, 60) || 'contact', lang: str(b.toLang, 30) || str(c.lang, 30) || 'English', respect: str(b.tone, 30) || str(c.respect, 30) || 'respectful' };
-    const out = checkCompose(await callGemini(key, composePrompt(str(b.userLang, 30) || 'Hindi', contact, peopleIn(b).filter((p) => p.lang), text, !!audio), audio || null, COMPOSE_SCHEMA));
+    const out = checkCompose(await callGemini(keys, composePrompt(str(b.userLang, 30) || 'Hindi', contact, peopleIn(b).filter((p) => p.lang), text, !!audio), audio || null, COMPOSE_SCHEMA));
     return out ? sendJson(res, 200, out) : sendJson(res, 503, { error: 'Bolo is busy right now.', code: 'busy' });
   } catch (e) {
     return sendJson(res, e.status || 500, { error: e.status ? e.message : 'Bolo is busy right now.', code: e.code || 'busy' });
@@ -313,4 +326,4 @@ http.createServer((req, res) => {
   if (req.url.startsWith('/api/')) return handleApi(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   serveStatic(req, res);
-}).listen(PORT, () => console.log(`${APP_NAME} running on http://localhost:${PORT} (Gemini key ${KEY ? 'set' : 'not set'}, models ${MODELS.join(' → ')})`));
+}).listen(PORT, () => console.log(`${APP_NAME} running on http://localhost:${PORT} (Gemini keys: ${KEYS.length}, models ${MODELS.join(' → ')})`));

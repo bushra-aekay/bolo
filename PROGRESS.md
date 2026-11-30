@@ -50,3 +50,9 @@
 - v4 "text first" sent only Chrome's live transcript to Gemini, so misheard names/places stayed wrong (the owner noticed English and unusual names got worse). Compose and commands now send the recording + transcript as a hint; the prompt says trust the audio. Live translation preview stays text-only.
 - Test: spoken "Tell Ishaanvi we will reach Visakhapatnam on Thursday evening" with a garbled hint ("is shanvi… visa capital"): text-only wrote "वीज़ा कैपिटल"; audio+text wrote "विशाखापत्तनम" and the command picked Ishaanvi. Cost: ~2–5 s instead of ~1.5 s per card.
 - Deviation from v4 Part 6 "text first", on purpose: accuracy over speed for the final message.
+
+## Quota + message log (30 Nov 2026)
+- the owner hit "You exceeded your current quota" (429) on gemini-3.5-flash plus timeouts. Server now takes several keys: GEMINI_API_KEY=key1,key2,key3 (or GEMINI_API_KEYS). Candidates = each model x each key. Quota 429 -> that key+model skipped 1 h, next key at once; per-minute 429 -> 1 min; bad key -> skipped 1 h (if other keys); timeout/5xx -> model skipped 5 min. Up to 4 tries (2 for live translation). Log shows key position only, never the key.
+- Tested with a fake key + her real key: long new-person command (Bela, neighbour, English) ok in 3.6-7 s; after the first request, calls go straight to the working key+model (1.6 s).
+- Every card is now logged when written (status draft), updated to copied/sent. Bolo screen: "Your messages today" with status labels + Show all. People history shows status. Lessons and the 5-message counter use sent/copied messages only.
+- Storage answer for the owner: all in the browser (localStorage), per device; server stores nothing.

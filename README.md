@@ -18,7 +18,7 @@ Without Docker: `node server.js` (Node 22, no `npm install`, no dependencies). I
 
 ## Keys: three ways
 
-1. **Server key** (the live link, or your own machine): copy `.env.example` to `.env` and set `GEMINI_API_KEY`, or set it as an environment variable on the host. Visitors never see a key screen.
+1. **Server key(s)** (the live link, or your own machine): copy `.env.example` to `.env` and set `GEMINI_API_KEY`, or set it as an environment variable on the host. You can give **2–3 keys separated by commas** (`GEMINI_API_KEY=key1,key2,key3`): when one runs out of quota, Bolo moves to the next by itself. Visitors never see a key screen.
 2. **Her own key in the app:** with no server key, Bolo opens on a calm "Bolo needs a Gemini key to translate" card. Paste a key (free at aistudio.google.com) and press Save. It is stored only in that browser, sent only to Bolo's own server in an `X-Gemini-Key` header, and never logged. It can be changed or removed in Settings.
 3. **Or try a sample:** the same card has "Or try a sample". Sample mode is clearly labelled and every screen works: sample people (Karthik, Ms. Rao, Ayesha, Bela), sample sent messages, a sample message card when you speak, and one ready-made lesson each in Tamil, English and Urdu. "Add key" in the banner leaves Sample mode.
 
@@ -45,6 +45,10 @@ Without any key, the interface, language choice, People, live transcript and "He
 - **Hears your real voice:** live translation (the preview while you speak) uses the browser transcript, for speed. The final message and voice commands send the recording plus that transcript as a hint, because Chrome's live text often mishears names and mixed languages, and Gemini listening to the audio gets them right.
 - **Models:** `GEMINI_MODEL` if set, else `gemini-3.5-flash`; if a model is unavailable or busy, Bolo tries `gemini-3.5-flash-lite` (and skips a failing model for 5 minutes). 30 s timeout, one retry after 1.5 s, then a calm "Bolo is busy" with a Try again button. Never a raw error.
 - **Rate limits (per IP, per minute):** compose 20, live translation 40 (the app sends at most one every 1.5 s), commands 30, lessons 5 → "Slow down a little, try in a minute." `DAILY_LIMIT` (default 500) caps calls per day on the server's own key.
+
+## Where things are stored
+
+Everything Bolo remembers lives **in her browser** (localStorage), on that device only: her language, her people, **every message Bolo writes** (marked *Sent*, *Copied* or *Not sent*; the Bolo screen shows today's, "Show all" shows the rest, and each person shows their own), her lessons and progress, and her own key if she pasted one. A different browser or phone starts fresh; "Clear my data" or clearing the site data deletes it. The server keeps nothing: it passes each request to Gemini and forgets it. The last 500 messages are kept.
 
 ## Privacy
 
